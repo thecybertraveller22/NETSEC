@@ -1,0 +1,29 @@
+# NetSec project gitignore
+
+# Python bytecode/cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.egg-info/
+
+# Virtual environments
+venv/
+.venv/
+
+# Reports and session artifacts (generated)
+reports/*.pdf
+session_logs/*.json
+
+# Netmiko session logs
+netmiko_session.log
+netmiko_remediation.log
+
+# OS/editor cruft
+.DS_Store
+Thumbs.db
+
+# Secrets (uncomment if you keep env secrets locally)
+#.env
+# Uncomment the next line to keep wordlists out of the repo
+#passwords.txt

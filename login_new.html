@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>NetSec - Login</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --primary: #0066ff;
+            --primary-dark: #0052cc;
+            --background: #0f0f0f;
+            --card-bg: rgba(26, 26, 26, 0.82);
+            --text-primary: #f5f5f5;
+            --text-secondary: #9aa4b2;
+            --border-color: rgba(255, 255, 255, 0.12);
+            --success: #22c55e;
+            --error: #ef4444;
+            --input-bg: rgba(0, 0, 0, 0.25);
+        }
+
+        body {
+            min-height: 100vh;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: var(--background);
+            color: var(--text-primary);
+            display: flex;
+            flex-direction: column;
+            padding: 1rem;
+            overflow-x: hidden;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        .bg-gradient {
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(circle at 15% 20%, rgba(0, 102, 255, 0.2), transparent 40%),
+                        radial-gradient(circle at 80% 80%, rgba(0, 102, 255, 0.12), transparent 35%),
+                        linear-gradient(135deg, #0f0f0f 0%, #121826 100%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .auth-page {
+            position: relative;
+            z-index: 1;
+            flex: 1;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem 0;
+        }
+
+        .auth-shell {
+            width: 100%;
+            max-width: 28rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .auth-card {
+            position: relative;
+            width: 100%;
+            border: 1px solid var(--border-color);
+            border-radius: 0.9rem;
+            background-color: var(--card-bg);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 24px 40px rgba(0, 0, 0, 0.35);
+            padding: 1.75rem;
+        }
+
+        .auth-footer {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            border-top: 1px solid var(--border-color);
+            padding-top: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            color: var(--text-secondary);
+            font-size: 0.75rem;
+        }
+
+        .auth-footer-text p {
+            margin: 0;
+            margin-bottom: 0.25rem;
+        }
+
+        .auth-footer-text p:first-child {
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+
+        .auth-footer-logo {
+            width: 3rem;
+            height: 3rem;
+            border-radius: 0.375rem;
+            flex-shrink: 0;
+        }
+
+        .card-header {
+            text-align: center;
+            margin-bottom: 1rem;
+        }
+
+        .brand-logo {
+            width: 3.5rem;
+            height: 3.5rem;
+            border-radius: 0.75rem;
+            margin: 0 auto 0.7rem;
+            display: block;
+        }
+
+        .title {
+            font-size: 1.6rem;
+            font-weight: 600;
+            letter-spacing: 0.01em;
+        }
+
+        .subtitle {
+            margin-top: 0.3rem;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        .message {
+            display: none;
+            margin-bottom: 1rem;
+            padding: 0.7rem 0.8rem;
+            border-radius: 0.45rem;
+            font-size: 0.82rem;
+            border: 1px solid transparent;
+        }
+
+        .message.show { display: block; }
+        .message.error {
+            color: var(--error);
+            background: rgba(239, 68, 68, 0.12);
+            border-color: rgba(239, 68, 68, 0.45);
+        }
+        .message.success {
+            color: var(--success);
+            background: rgba(34, 197, 94, 0.12);
+            border-color: rgba(34, 197, 94, 0.45);
+        }
+
+        form { margin-top: 1rem; }
+
+        .form-group {
+            margin-bottom: 0.9rem;
+        }
+
+        label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 500;
+            margin-bottom: 0.35rem;
+        }
+
+        .input-wrap {
+            position: relative;
+        }
+
+        .input-field {
+            width: 100%;
+            height: 2.65rem;
+            border: 1px solid var(--border-color);
+            border-radius: 0.5rem;
+            background-color: var(--input-bg);
+            color: var(--text-primary);
+            padding: 0 0.85rem;
+            font-size: 0.9rem;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .input-field.with-icon {
+            padding-right: 2.5rem;
+        }
+
+        .input-field:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(0, 102, 255, 0.16);
+        }
+
+        .input-field::placeholder {
+            color: var(--text-secondary);
+        }
+
+        .input-error {
+            margin-top: 0.3rem;
+            font-size: 0.75rem;
+            color: var(--error);
+            min-height: 0.9rem;
+        }
+
+        .toggle-password {
+            position: absolute;
+            right: 0.75rem;
+            top: 50%;
+            transform: translateY(-50%);
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-size: 0.95rem;
+        }
+
+        .toggle-password:hover {
+            color: var(--text-primary);
+        }
+
+        .btn-primary {
+            width: 100%;
+            height: 2.75rem;
+            margin-top: 0.3rem;
+            border: none;
+            border-radius: 0.55rem;
+            background-color: var(--primary);
+            color: #fff;
+            font-weight: 600;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background-color: var(--primary-dark);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 1em;
+            height: 1em;
+            vertical-align: -0.125em;
+            border: 2px solid currentColor;
+            border-right-color: transparent;
+            border-radius: 50%;
+            margin-right: 0.45rem;
+            animation: spin 0.6s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .aux {
+            margin-top: 1.1rem;
+            text-align: center;
+        }
+
+        .demo-note {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+        }
+
+        .switch-btn {
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            font-size: 0.86rem;
+            cursor: pointer;
+        }
+
+        .switch-btn:hover {
+            color: var(--primary);
+        }
+
+        .switch-btn strong {
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+    <div class="bg-gradient"></div>
+
+    <main class="auth-page">
+        <div class="auth-shell">
+            <div class="auth-card">
+                <div class="card-header">
+                    <img src="logo.png" alt="NetSec Logo" class="brand-logo" />
+                    <h1 class="title">NetSec</h1>
+                    <p id="subtitle" class="subtitle">Sign in to your account</p>
+                </div>
+
+                <div id="message" class="message"></div>
+
+                <form id="authForm" onsubmit="handleSubmit(event)">
+                    <div id="usernameGroup" class="form-group hidden">
+                        <label for="username">Username</label>
+                        <input id="username" type="text" placeholder="netsec-operator" class="input-field" />
+                        <div id="usernameError" class="input-error"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="email">Email</label>
+                        <input id="email" type="email" placeholder="name@company.com" class="input-field" />
+                        <div id="emailError" class="input-error"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="password">Password</label>
+                        <div class="input-wrap">
+                            <input id="password" type="password" placeholder="Enter your password" class="input-field with-icon" />
+                            <button id="togglePasswordBtn" class="toggle-password" type="button" onclick="togglePassword()" aria-label="Toggle password visibility">
+                                <i id="togglePasswordIcon" class="fas fa-eye"></i>
+                            </button>
+                        </div>
+                        <div id="passwordError" class="input-error"></div>
+                    </div>
+
+                    <div id="confirmGroup" class="form-group hidden">
+                        <label for="confirmPassword">Confirm Password</label>
+                        <input id="confirmPassword" type="password" placeholder="Confirm your password" class="input-field" />
+                        <div id="confirmPasswordError" class="input-error"></div>
+                    </div>
+
+                    <button id="submitBtn" type="submit" class="btn-primary">
+                        <span id="submitText">Sign In</span>
+                    </button>
+                </form>
+
+                <div class="aux">
+                    <p class="demo-note">Temporary offline demo login: demo@netsec.local / NetSecDemo123</p>
+                    <button type="button" class="switch-btn" onclick="toggleMode()">
+                        <span id="switchText">Don't have an account? <strong>Sign up</strong></span>
+                    </button>
+                </div>
+            </div>
+
+            <footer class="auth-footer">
+                <div class="auth-footer-text">
+                    <p>Made by: Muhammad, Muhammad Azan, Syed Arham Ahmed</p>
+                    <p>i221612, i221668, i221552 CY-B</p>
+                    <p>Muhammadd.khalidkarim@gmail.com, Mohammadazan101@gmail.com</p>
+                </div>
+                <img src="unilogo.png" alt="University Logo" class="auth-footer-logo">
+            </footer>
+        </div>
+    </main>
+
+    <script>
+        const IS_FILE_MODE = window.location.protocol === 'file:';
+        const API_BASE = 'http://localhost:5000';
+
+        let isLogin = true;
+        let showPassword = false;
+        let isLoading = false;
+
+        function setLoading(value) {
+            isLoading = value;
+            const btn = document.getElementById('submitBtn');
+            const txt = document.getElementById('submitText');
+            btn.disabled = value;
+            if (value) {
+                txt.innerHTML = `<span class="loading"></span>${isLogin ? 'Signing in...' : 'Creating account...'}`;
+            } else {
+                txt.textContent = isLogin ? 'Sign In' : 'Create Account';
+            }
+        }
+
+        function clearErrors() {
+            ['usernameError', 'emailError', 'passwordError', 'confirmPasswordError'].forEach((id) => {
+                document.getElementById(id).textContent = '';
+            });
+        }
+
+        function setError(id, text) {
+            const node = document.getElementById(id);
+            if (node) node.textContent = text;
+        }
+
+        function showMessage(text, isError = false) {
+            const el = document.getElementById('message');
+            el.textContent = text;
+            el.className = `message show ${isError ? 'error' : 'success'}`;
+        }
+
+        function clearMessage() {
+            const el = document.getElementById('message');
+            el.className = 'message';
+            el.textContent = '';
+        }
+
+        function togglePassword() {
+            showPassword = !showPassword;
+            document.getElementById('password').type = showPassword ? 'text' : 'password';
+            document.getElementById('confirmPassword').type = showPassword ? 'text' : 'password';
+            document.getElementById('togglePasswordIcon').className = showPassword ? 'fas fa-eye-slash' : 'fas fa-eye';
+        }
+
+        function toggleMode() {
+            isLogin = !isLogin;
+            clearErrors();
+            clearMessage();
+
+            document.getElementById('usernameGroup').classList.toggle('hidden', isLogin);
+            document.getElementById('confirmGroup').classList.toggle('hidden', isLogin);
+            document.getElementById('subtitle').textContent = isLogin ? 'Sign in to your account' : 'Create a new account';
+            document.getElementById('submitText').textContent = isLogin ? 'Sign In' : 'Create Account';
+            document.getElementById('switchText').innerHTML = isLogin
+                ? "Don't have an account? <strong>Sign up</strong>"
+                : "Already have an account? <strong>Sign in</strong>";
+        }
+
+        function getFormData() {
+            return {
+                username: document.getElementById('username').value.trim(),
+                email: document.getElementById('email').value.trim(),
+                password: document.getElementById('password').value,
+                confirmPassword: document.getElementById('confirmPassword').value,
+            };
+        }
+
+        function validate(data) {
+            clearErrors();
+            let valid = true;
+
+            if (!data.email) {
+                setError('emailError', 'Email is required');
+                valid = false;
+            } else if (!/\S+@\S+\.\S+/.test(data.email)) {
+                setError('emailError', 'Please enter a valid email');
+                valid = false;
+            }
+
+            if (!isLogin && !data.username) {
+                setError('usernameError', 'Username is required');
+                valid = false;
+            }
+
+            if (!data.password) {
+                setError('passwordError', 'Password is required');
+                valid = false;
+            } else if (data.password.length < 8) {
+                setError('passwordError', 'Password must be at least 8 characters');
+                valid = false;
+            }
+
+            if (!isLogin && data.password !== data.confirmPassword) {
+                setError('confirmPasswordError', 'Passwords do not match');
+                valid = false;
+            }
+
+            return valid;
+        }
+
+        async function handleSubmit(event) {
+            event.preventDefault();
+            if (isLoading) return;
+
+            clearMessage();
+            const data = getFormData();
+            if (!validate(data)) return;
+
+            setLoading(true);
+
+            try {
+                if (isLogin) {
+                    const response = await fetch(`${API_BASE}/api/auth/login`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ email: data.email, password: data.password })
+                    });
+                    const result = await response.json();
+
+                    if (!response.ok || !result.token) {
+                        showMessage(result.error || result.message || 'Login failed', true);
+                        setLoading(false);
+                        return;
+                    }
+
+                    localStorage.setItem('netsec_token', result.token);
+                    if (result.user) {
+                        localStorage.setItem('netsec_user', JSON.stringify(result.user));
+                    }
+                    showMessage('Login successful. Redirecting...');
+                    setTimeout(() => {
+                        const target = IS_FILE_MODE
+                            ? `dashboard_new.html?token=${encodeURIComponent(result.token)}`
+                            : `/dashboard?token=${encodeURIComponent(result.token)}`;
+                        window.location.href = target;
+                    }, 700);
+                } else {
+                    const response = await fetch(`${API_BASE}/api/auth/signup`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ username: data.username, email: data.email, password: data.password })
+                    });
+                    const result = await response.json();
+
+                    if (!response.ok) {
+                        showMessage(result.error || result.message || 'Signup failed', true);
+                        setLoading(false);
+                        return;
+                    }
+
+                    showMessage('Signup successful. You can now login.');
+                    setLoading(false);
+                    toggleMode();
+                }
+            } catch (error) {
+                showMessage('Cannot reach backend server.', true);
+                setLoading(false);
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            // Keep login page reachable even if a previous token exists.
+        });
+    </script>
+</body>
+</html>

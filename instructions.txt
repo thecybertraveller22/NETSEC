@@ -1,0 +1,95 @@
+NetSec-Latest: Kali Linux Environment Reproduction Instructions
+
+Goal:
+Set up a fresh Kali machine so it matches this project environment and runs without missing dependency/runtime errors.
+
+Run commands in this exact order.
+
+1) Go to the project folder
+# If already cloned
+cd ~/Documents/Pipe/NetSec-Latest
+
+# If not cloned yet, clone first then enter
+# git clone <YOUR_REPO_URL> ~/Documents/Pipe/NetSec-Latest
+# cd ~/Documents/Pipe/NetSec-Latest
+
+2) Install required system packages
+sudo apt update
+sudo apt install -y \
+  python3 \
+  python3-venv \
+  python3-pip \
+  build-essential \
+  gcc \
+  libssh-dev \
+  postgresql \
+  postgresql-contrib
+
+3) Create and activate Python virtual environment
+python3 -m venv ~/.venvs/netsec
+source ~/.venvs/netsec/bin/activate
+python -m pip install --upgrade pip
+
+4) Install Python dependencies (exact versions from repo)
+pip install -r requirements.txt
+
+5) Start and enable PostgreSQL
+sudo systemctl enable --now postgresql
+sudo systemctl status postgresql --no-pager
+
+6) Create database and DB user
+sudo -u postgres psql
+
+Run this SQL inside psql:
+CREATE DATABASE netsec_db;
+CREATE USER netsec_user WITH ENCRYPTED PASSWORD 'ChangeThisStrongPassword!';
+GRANT ALL PRIVILEGES ON DATABASE netsec_db TO netsec_user;
+\c netsec_db
+GRANT USAGE, CREATE ON SCHEMA public TO netsec_user;
+ALTER SCHEMA public OWNER TO netsec_user;
+ALTER DATABASE netsec_db OWNER TO netsec_user;
+\q
+
+7) Create .env in project root
+cat > .env << 'EOF'
+DATABASE_URL=postgresql://netsec_user:ChangeThisStrongPassword!@localhost:5432/netsec_db
+APP_SECRET_KEY=replace_with_generated_secret
+EOF
+
+8) Generate a secure app secret and update .env
+python -c "import secrets; print(secrets.token_urlsafe(48))"
+# Replace APP_SECRET_KEY in .env with generated output
+
+9) Import schema into PostgreSQL
+psql -U netsec_user -h localhost -d netsec_db -f schema.sql
+
+10) Build C scanner binary required by backend
+gcc -o scanner_cli netsec_cli.c -lpthread -lssh
+chmod +x scanner_cli
+
+11) Verify required files exist before run
+test -f .env && echo ".env OK"
+test -f schema.sql && echo "schema.sql OK"
+test -x scanner_cli && echo "scanner_cli OK"
+
+12) Start backend (run elevated because scanner uses privileged operations)
+sudo ~/.venvs/netsec/bin/python app_newerer.py
+
+13) Open app in browser
+Use this URL (recommended):
+http://127.0.0.1:5000/
+
+14) Optional quick checks (new terminal)
+ls -l scanner_cli
+ss -ltnp | grep 5000
+
+15) Daily startup after first setup
+cd ~/Documents/Pipe/NetSec-Latest
+source ~/.venvs/netsec/bin/activate
+sudo systemctl enable --now postgresql
+sudo ~/.venvs/netsec/bin/python app_newerer.py
+
+Notes:
+- If you change DB password, update DATABASE_URL in .env to match.
+- Always run from project root so relative paths (scanner_cli, schema.sql, session_logs) resolve correctly.
+- If scanner_cli is missing after pull/cleanup, rerun step 10.

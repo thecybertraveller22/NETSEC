@@ -1,0 +1,2518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NetSec Dashboard</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        :root {
+            --primary: #0066ff;
+            --primary-dark: #0052cc;
+            --background: #0f0f0f;
+            --card-bg: #1a1a1a;
+            --text-primary: #f5f5f5;
+            --text-secondary: #999999;
+            --border-color: #333333;
+            --success: #22c55e;
+            --warning: #f59e0b;
+            --error: #ef4444;
+            --header-bg: rgba(26, 26, 26, 0.82);
+            --surface-muted: rgba(255, 255, 255, 0.04);
+            --input-bg: rgba(0, 0, 0, 0.28);
+            --hero-bg: linear-gradient(160deg, rgba(26, 26, 26, 0.95) 0%, rgba(15, 15, 15, 0.95) 100%);
+            --hero-card-bg: rgba(15, 15, 15, 0.85);
+            --terminal-bg: rgba(0, 0, 0, 0.5);
+            --terminal-fg: #00ff41;
+            --dropdown-shadow: 0 10px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        body {
+            background-color: var(--background);
+            color: var(--text-primary);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            min-height: 100vh;
+            overflow-x: hidden;
+            overflow-y: auto;
+        }
+
+        body.theme-light {
+            --primary: #0066ff;
+            --primary-dark: #0052cc;
+            --background: #f5f7fb;
+            --card-bg: #ffffff;
+            --text-primary: #101828;
+            --text-secondary: #475467;
+            --border-color: #d0d5dd;
+            --success: #16a34a;
+            --warning: #d97706;
+            --error: #dc2626;
+            --header-bg: rgba(255, 255, 255, 0.88);
+            --surface-muted: rgba(15, 23, 42, 0.04);
+            --input-bg: #ffffff;
+            --hero-bg: linear-gradient(160deg, #ffffff 0%, #f4f7ff 100%);
+            --hero-card-bg: #f8faff;
+            --terminal-bg: #eef2ff;
+            --terminal-fg: #1d4ed8;
+            --dropdown-shadow: 0 10px 15px rgba(2, 8, 23, 0.08);
+        }
+
+        .container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        .sidebar {
+            width: 16rem;
+            background-color: var(--card-bg);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            transition: width 0.3s ease;
+        }
+
+        .sidebar.collapsed {
+            width: 4rem;
+        }
+
+        .sidebar-header {
+            display: flex;
+            height: 4rem;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+            padding: 0 1rem;
+            flex-shrink: 0;
+        }
+
+        .sidebar-header img {
+            width: 2.25rem;
+            height: 2.25rem;
+            border-radius: 0.5rem;
+            margin-right: 0.75rem;
+        }
+
+        .sidebar-header span {
+            font-size: 1.125rem;
+            font-weight: 600;
+        }
+
+        .sidebar.collapsed .sidebar-header {
+            padding: 0;
+            justify-content: center;
+        }
+
+        .sidebar.collapsed .sidebar-header img {
+            margin-right: 0;
+        }
+
+        .sidebar.collapsed .sidebar-header span {
+            display: none;
+        }
+
+        .sidebar-nav {
+            flex: 1;
+            padding: 0.75rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.625rem 0.75rem;
+            border-radius: 0.375rem;
+            color: var(--text-secondary);
+            text-decoration: none;
+            transition: all 0.2s;
+            cursor: pointer;
+            font-size: 0.875rem;
+            border-left: 3px solid transparent;
+        }
+
+        .nav-item:hover {
+            background-color: rgba(0, 102, 255, 0.1);
+            color: var(--primary);
+        }
+
+        .nav-item.active {
+            background-color: rgba(0, 102, 255, 0.1);
+            color: var(--primary);
+            border-left-color: var(--primary);
+        }
+
+        .nav-item i {
+            width: 1.25rem;
+            text-align: center;
+        }
+
+        .sidebar.collapsed .nav-item {
+            justify-content: center;
+            padding: 0.625rem 0;
+        }
+
+        .sidebar.collapsed .nav-item span {
+            display: none;
+        }
+
+        .sidebar-footer {
+            border-top: 1px solid var(--border-color);
+            padding: 1rem;
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            flex-shrink: 0;
+        }
+
+        .sidebar-toggle-wrap {
+            border-top: 1px solid var(--border-color);
+            padding: 0.75rem;
+        }
+
+        .sidebar-toggle-btn {
+            width: 100%;
+            height: 2.1rem;
+            border: 1px solid var(--border-color);
+            background: transparent;
+            color: var(--text-secondary);
+            border-radius: 0.375rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .sidebar-toggle-btn:hover {
+            color: var(--text-primary);
+            border-color: var(--primary);
+            background: rgba(0, 102, 255, 0.08);
+        }
+
+        .sidebar.collapsed .sidebar-footer {
+            display: none;
+        }
+
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        header {
+            height: 4rem;
+            border-bottom: 1px solid var(--border-color);
+            background-color: var(--header-bg);
+            backdrop-filter: blur(4px);
+            display: flex;
+            align-items: center;
+            padding: 0 1.5rem;
+            gap: 1rem;
+            flex-shrink: 0;
+            position: relative;
+            z-index: 20;
+        }
+
+        header h1 {
+            font-size: 1.125rem;
+            font-weight: 600;
+        }
+
+        .header-spacer {
+            flex: 1;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            position: relative;
+            overflow: visible;
+        }
+
+        .user-menu-btn {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            cursor: pointer;
+            background: transparent;
+            border: none;
+            color: inherit;
+            border-radius: 999px;
+            padding: 0.2rem 0.45rem;
+            transition: background-color 0.2s;
+        }
+
+        .user-menu-btn:hover {
+            background-color: rgba(0, 102, 255, 0.1);
+        }
+
+        .chevron-icon {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            transition: transform 0.2s ease, color 0.2s ease;
+        }
+
+        .user-menu-btn[aria-expanded="true"] .chevron-icon {
+            transform: rotate(180deg);
+            color: var(--primary);
+        }
+
+        .user-avatar {
+            width: 2.25rem;
+            height: 2.25rem;
+            border-radius: 50%;
+            background-color: rgba(0, 102, 255, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--primary);
+            font-weight: 600;
+            font-size: 0.75rem;
+        }
+
+        .user-dropdown {
+            position: absolute;
+            top: calc(100% + 0.5rem);
+            right: 0;
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 0.375rem;
+            width: 14rem;
+            display: none;
+            z-index: 100;
+            box-shadow: var(--dropdown-shadow);
+        }
+
+        .user-dropdown.show {
+            display: block;
+        }
+
+        .dropdown-item {
+            display: block;
+            padding: 0.75rem 1rem;
+            color: var(--text-primary);
+            text-decoration: none;
+            font-size: 0.875rem;
+            border-bottom: 1px solid var(--border-color);
+            transition: background-color 0.2s;
+            cursor: pointer;
+        }
+
+        .dropdown-item:last-child {
+            border-bottom: none;
+        }
+
+        .dropdown-item:hover {
+            background-color: rgba(0, 102, 255, 0.1);
+        }
+
+        .dropdown-item.logout {
+            color: var(--error);
+        }
+
+        main {
+            flex: 1;
+            padding: 2rem;
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 0.5rem;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .card-title {
+            font-size: 1.125rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-item {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            padding: 1.5rem;
+            border-radius: 0.5rem;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 2.25rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-label {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            margin-bottom: 0.375rem;
+        }
+
+        .input-field {
+            width: 100%;
+            padding: 0.625rem 0.875rem;
+            border: 1px solid var(--border-color);
+            border-radius: 0.375rem;
+            background-color: var(--input-bg);
+            color: var(--text-primary);
+            font-size: 0.875rem;
+            transition: border-color 0.2s;
+        }
+
+        .input-field:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(0, 102, 255, 0.1);
+        }
+
+        select.input-field {
+            cursor: pointer;
+        }
+
+        .button-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 0.75rem;
+            margin-top: 1rem;
+        }
+
+        .btn {
+            padding: 0.625rem 1rem;
+            border-radius: 0.375rem;
+            border: none;
+            cursor: pointer;
+            font-weight: 500;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            white-space: nowrap;
+        }
+
+        .btn-primary {
+            background-color: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background-color: var(--primary-dark);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0, 102, 255, 0.3);
+        }
+
+        .btn-secondary {
+            background-color: transparent;
+            color: var(--text-secondary);
+            border: 1px solid var(--border-color);
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            color: var(--text-primary);
+            border-color: var(--primary);
+            background-color: rgba(0, 102, 255, 0.1);
+        }
+
+        .btn-success {
+            background-color: transparent;
+            color: var(--success);
+            border: 1px solid var(--success);
+        }
+
+        .btn-success:hover:not(:disabled) {
+            background-color: rgba(34, 197, 94, 0.1);
+        }
+
+        .btn-danger {
+            background-color: transparent;
+            color: var(--error);
+            border: 1px solid var(--error);
+        }
+
+        .btn-danger:hover:not(:disabled) {
+            background-color: rgba(239, 68, 68, 0.1);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .terminal {
+            background-color: var(--terminal-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 0.375rem;
+            padding: 1rem;
+            font-family: 'Courier New', monospace;
+            font-size: 0.75rem;
+            color: var(--terminal-fg);
+            max-height: 400px;
+            overflow-y: auto;
+            line-height: 1.5;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+
+        .activity-item {
+            border-left: 3px solid var(--primary);
+            padding: 0.75rem 1rem;
+            margin-bottom: 0.5rem;
+            background-color: rgba(0, 102, 255, 0.05);
+            border-radius: 0.25rem;
+            font-size: 0.875rem;
+        }
+
+        .activity-item.completed {
+            border-left-color: var(--success);
+            background-color: rgba(34, 197, 94, 0.05);
+        }
+
+        .activity-item.failed {
+            border-left-color: var(--error);
+            background-color: rgba(239, 68, 68, 0.05);
+        }
+
+        .devices-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .device-card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 0.5rem;
+            overflow: hidden;
+            transition: all 0.3s;
+        }
+
+        .device-card:hover {
+            border-color: var(--primary);
+            box-shadow: 0 4px 12px rgba(0, 102, 255, 0.2);
+        }
+
+        .device-image {
+            width: 100%;
+            height: 150px;
+            background-color: var(--surface-muted);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .device-image img {
+            max-width: 90%;
+            max-height: 90%;
+            object-fit: contain;
+        }
+
+        .device-card-content {
+            padding: 1rem;
+        }
+
+        .device-card-title {
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .device-card-desc {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            line-height: 1.4;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+        }
+
+        .page-section {
+            display: none;
+        }
+
+        .page-section.active {
+            display: block;
+        }
+
+        .hero {
+            position: relative;
+            overflow: hidden;
+            border-radius: 1rem;
+            border: 1px solid var(--border-color);
+            background: var(--hero-bg);
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .hero::before {
+            content: '';
+            position: absolute;
+            right: -6rem;
+            top: -6rem;
+            width: 18rem;
+            height: 18rem;
+            border-radius: 50%;
+            background: rgba(0, 102, 255, 0.18);
+            filter: blur(40px);
+        }
+
+        .hero-grid {
+            position: relative;
+            display: grid;
+            gap: 1.5rem;
+            grid-template-columns: 2fr 1fr;
+        }
+
+        .hero-tag {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.24em;
+            color: var(--primary);
+        }
+
+        .hero-title {
+            margin-top: 0.5rem;
+            font-size: 2rem;
+            line-height: 1.2;
+            font-weight: 600;
+        }
+
+        .hero-subtitle {
+            margin-top: 0.75rem;
+            color: var(--text-secondary);
+            line-height: 1.7;
+            font-size: 0.95rem;
+        }
+
+        .home-pill-grid {
+            margin-top: 1rem;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.75rem;
+        }
+
+        .home-pill {
+            border: 1px solid var(--border-color);
+            border-radius: 0.75rem;
+            background: var(--surface-muted);
+            padding: 0.75rem;
+        }
+
+        .home-pill-title {
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin-top: 0.25rem;
+        }
+
+        .home-pill-text {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            margin-top: 0.25rem;
+        }
+
+        .hero-logo-card {
+            border: 1px solid var(--border-color);
+            border-radius: 0.9rem;
+            background: var(--hero-card-bg);
+            padding: 1rem;
+            text-align: center;
+        }
+
+        .hero-logo-card img {
+            width: 6rem;
+            height: 6rem;
+            border-radius: 0.8rem;
+        }
+
+        .hero-note {
+            margin-top: 0.75rem;
+            border: 1px solid var(--border-color);
+            border-radius: 0.6rem;
+            padding: 0.7rem;
+            color: var(--text-secondary);
+            font-size: 0.75rem;
+        }
+
+        .scan-stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .empty-card {
+            text-align: center;
+            color: var(--text-secondary);
+            padding: 2rem;
+        }
+
+        .settings-header {
+            border: 1px solid var(--border-color);
+            border-radius: 1rem;
+            background-color: var(--card-bg);
+            padding: 1.25rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .settings-tag {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.2em;
+            color: var(--primary);
+        }
+
+        .settings-title {
+            margin-top: 0.35rem;
+            font-size: 2rem;
+            font-weight: 600;
+        }
+
+        .settings-desc {
+            margin-top: 0.35rem;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        .theme-grid {
+            display: grid;
+            gap: 0.75rem;
+            grid-template-columns: repeat(3, minmax(140px, 1fr));
+        }
+
+        .theme-btn {
+            height: 5rem;
+            border-radius: 0.55rem;
+            border: 1px solid var(--border-color);
+            background: transparent;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+            gap: 0.7rem;
+            padding: 0 1rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-weight: 500;
+        }
+
+        .theme-btn:hover {
+            border-color: var(--primary);
+            background: rgba(0, 102, 255, 0.08);
+        }
+
+        .theme-btn.active {
+            border-color: var(--primary);
+            background: var(--primary);
+            color: #ffffff;
+        }
+
+        .theme-status {
+            margin-top: 1rem;
+            border: 1px solid var(--border-color);
+            border-radius: 0.55rem;
+            background: rgba(127, 127, 127, 0.06);
+            padding: 0.85rem;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        footer {
+            border-top: 1px solid var(--border-color);
+            background-color: var(--card-bg);
+            padding: 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            flex-shrink: 0;
+        }
+
+        .footer-text p {
+            margin: 0;
+            margin-bottom: 0.25rem;
+        }
+
+        .footer-text p:first-child {
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+
+        .footer-logo {
+            width: 3rem;
+            height: 3rem;
+            border-radius: 0.375rem;
+        }
+
+        @media (max-width: 768px) {
+            .grid-2 {
+                grid-template-columns: 1fr;
+            }
+            .hero-grid {
+                grid-template-columns: 1fr;
+            }
+            .home-pill-grid {
+                grid-template-columns: 1fr;
+            }
+            .scan-stats-grid {
+                grid-template-columns: 1fr;
+            }
+            .theme-grid {
+                grid-template-columns: 1fr;
+            }
+            .sidebar {
+                width: 0;
+                display: none;
+            }
+            main {
+                padding: 1rem;
+            }
+        }
+
+        .loading {
+            display: inline-block;
+            width: 1em;
+            height: 1em;
+            vertical-align: -0.125em;
+            border: 2px solid currentColor;
+            border-right-color: transparent;
+            border-radius: 50%;
+            animation: spinner 0.6s linear infinite;
+        }
+
+        @keyframes spinner {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Hardening Modal Styles */
+        .hardening-modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.6);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 1rem;
+            backdrop-filter: blur(2px);
+        }
+
+        .hardening-modal-overlay.show {
+            display: flex;
+        }
+
+        .hardening-modal-panel {
+            width: min(900px, 100%);
+            max-height: 90vh;
+            overflow: hidden;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 0.5rem;
+            box-shadow: 0 20px 25px rgba(0, 0, 0, 0.3);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .hardening-modal-header {
+            padding: 1rem;
+            border-bottom: 1px solid var(--border-color);
+            color: var(--primary);
+            text-transform: uppercase;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-shrink: 0;
+        }
+
+        .hardening-modal-target {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+        }
+
+        .hardening-modal-body {
+            padding: 1.25rem;
+            overflow-y: auto;
+            display: grid;
+            gap: 1rem;
+            flex: 1;
+        }
+
+        .hardening-feature-card {
+            border: 1px solid var(--border-color);
+            background: rgba(0, 102, 255, 0.02);
+            padding: 1rem;
+            border-radius: 0.375rem;
+            transition: all 0.2s;
+        }
+
+        .hardening-feature-card.disabled {
+            opacity: 0.45;
+            background: rgba(100, 116, 139, 0.05);
+        }
+
+        .hardening-feature-card:hover:not(.disabled) {
+            border-color: var(--primary);
+            background: rgba(0, 102, 255, 0.05);
+        }
+
+        .hardening-feature-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 1rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .hardening-feature-title {
+            flex: 1;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .hardening-feature-toggle {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .hardening-feature-toggle input[type="checkbox"] {
+            width: 1.25rem;
+            height: 1.25rem;
+            cursor: pointer;
+        }
+
+        .hardening-feature-toggle input[type="checkbox"]:disabled {
+            cursor: not-allowed;
+            opacity: 0.5;
+        }
+
+        .hardening-feature-toggle label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .hardening-feature-toggle input[type="checkbox"]:disabled + label {
+            cursor: not-allowed;
+        }
+
+        .hardening-feature-finding {
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            line-height: 1.5;
+            margin-bottom: 0.75rem;
+            padding: 0.75rem;
+            background: rgba(0, 0, 0, 0.1);
+            border-radius: 0.25rem;
+            border-left: 3px solid var(--primary);
+        }
+
+        .hardening-feature-warning {
+            color: var(--warning);
+            font-size: 0.8rem;
+            font-weight: 500;
+            margin-top: 0.5rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .hardening-feature-dependency {
+            color: var(--error);
+            font-size: 0.8rem;
+            min-height: 1.2rem;
+            margin-bottom: 0.75rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .hardening-feature-dependency:empty {
+            display: none;
+        }
+
+        .hardening-feature-inputs {
+            display: grid;
+            gap: 0.75rem;
+            padding-top: 0.75rem;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .hardening-feature-field {
+            display: grid;
+            gap: 0.35rem;
+        }
+
+        .hardening-feature-field label {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+
+        .hardening-feature-field input[type="text"],
+        .hardening-feature-field input[type="password"],
+        .hardening-feature-field input[type="number"],
+        .hardening-feature-field textarea {
+            padding: 0.5rem 0.75rem;
+            border: 1px solid var(--border-color);
+            border-radius: 0.3rem;
+            background-color: var(--input-bg);
+            color: var(--text-primary);
+            font-size: 0.85rem;
+            font-family: inherit;
+            transition: border-color 0.2s;
+        }
+
+        .hardening-feature-field input:focus,
+        .hardening-feature-field textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px rgba(0, 102, 255, 0.1);
+        }
+
+        .hardening-feature-field input:disabled,
+        .hardening-feature-field textarea:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .hardening-feature-help {
+            color: var(--text-secondary);
+            font-size: 0.75rem;
+            margin-top: 0.25rem;
+            font-style: italic;
+        }
+
+        .hardening-array-list {
+            display: grid;
+            gap: 0.5rem;
+        }
+
+        .hardening-array-row {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 0.5rem;
+        }
+
+        .hardening-array-row input {
+            padding: 0.5rem 0.75rem;
+            border: 1px solid var(--border-color);
+            border-radius: 0.3rem;
+            background-color: var(--input-bg);
+            color: var(--text-primary);
+            font-size: 0.85rem;
+        }
+
+        .hardening-array-row .btn-mini {
+            padding: 0.4rem 0.6rem;
+            font-size: 0.7rem;
+            white-space: nowrap;
+        }
+
+        .hardening-feature-add-btn {
+            padding: 0.4rem 0.75rem;
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            margin-top: 0.5rem;
+        }
+
+        .hardening-modal-footer {
+            border-top: 1px solid var(--border-color);
+            padding: 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+            flex-shrink: 0;
+            flex-wrap: wrap;
+        }
+
+        .hardening-modal-error {
+            color: var(--error);
+            font-size: 0.85rem;
+            min-height: 1.2rem;
+            flex: 1;
+            display: flex;
+            align-items: center;
+        }
+
+        .hardening-modal-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <img src="logo.png" alt="NetSec Logo">
+                <span>NetSec</span>
+            </div>
+            <nav class="sidebar-nav">
+                <a class="nav-item active" href="#" data-page="home" onclick="switchPage(event, 'home')">
+                    <i class="fas fa-home"></i>
+                    <span>Home</span>
+                </a>
+                <a class="nav-item" href="#" data-page="scan" onclick="switchPage(event, 'scan')">
+                    <i class="fas fa-search"></i>
+                    <span>Scan</span>
+                </a>
+                <a class="nav-item" href="#" data-page="settings" onclick="switchPage(event, 'settings')">
+                    <i class="fas fa-cog"></i>
+                    <span>Settings</span>
+                </a>
+            </nav>
+            <div class="sidebar-footer">
+                <p style="font-weight: 500; margin-bottom: 0.25rem;">Made by:</p>
+                <p>Muhammad, Muhammad Azan, Syed Arham Ahmed</p>
+                <p style="margin-top: 0.5rem;">i221612, i221668, i221552 CY-B</p>
+            </div>
+            <div class="sidebar-toggle-wrap">
+                <button type="button" id="sidebarToggleBtn" class="sidebar-toggle-btn" onclick="toggleSidebar()" aria-label="Toggle sidebar">
+                    <i class="fas fa-chevron-left"></i>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Area -->
+        <div class="main-content">
+            <!-- Header -->
+            <header>
+                <h1>NetSec Toolkit Dashboard</h1>
+                <div class="header-spacer"></div>
+                <div class="header-actions">
+                    <button class="user-menu-btn" onclick="toggleUserMenu(event)" aria-expanded="false" aria-controls="userMenu">
+                        <div class="user-avatar">NS</div>
+                        <i class="fas fa-chevron-down chevron-icon"></i>
+                    </button>
+                    <div id="userMenu" class="user-dropdown">
+                        <a href="#" class="dropdown-item">
+                            <i class="fas fa-user" style="margin-right: 0.5rem;"></i>Profile
+                        </a>
+                        <a href="#" onclick="logout()" class="dropdown-item logout">
+                            <i class="fas fa-sign-out-alt" style="margin-right: 0.5rem;"></i>Log out
+                        </a>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Content -->
+            <main>
+                <section id="page-home" class="page-section active">
+                    <div class="hero">
+                        <div class="hero-grid">
+                            <div>
+                                <p class="hero-tag">NetSec</p>
+                                <h2 class="hero-title">Automated Vulnerability Detection &amp; Secure Configuration Validation Tool For LAN</h2>
+                                <p class="hero-subtitle">NetSec is built for security validation of routers, switches, and firewalls to reduce configuration drift and prevent misconfiguration-based risk across operational networks.</p>
+
+                                <div class="home-pill-grid">
+                                    <div class="home-pill">
+                                        <i class="fas fa-shield-check" style="color: var(--primary);"></i>
+                                        <p class="home-pill-title">Policy Validation</p>
+                                        <p class="home-pill-text">Security baseline checks for network devices.</p>
+                                    </div>
+                                    <div class="home-pill">
+                                        <i class="fas fa-diagram-project" style="color: var(--primary);"></i>
+                                        <p class="home-pill-title">LAN Coverage</p>
+                                        <p class="home-pill-text">Router, switch, and firewall posture visibility.</p>
+                                    </div>
+                                    <div class="home-pill">
+                                        <i class="fas fa-shield-halved" style="color: var(--primary);"></i>
+                                        <p class="home-pill-title">Misconfiguration Defense</p>
+                                        <p class="home-pill-text">Detect weak controls before they become incidents.</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="hero-logo-card">
+                                <img src="logo.png" alt="NetSec Logo">
+                                <p style="margin-top: 0.6rem; font-weight: 600;">NetSec Platform</p>
+                                <p style="margin-top: 0.2rem; font-size: 0.75rem; color: var(--text-secondary);">Network Security Configuration Assurance</p>
+                                <div class="hero-note">Select Scan from the left menu to run backend operations and live report workflows.</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="devices-grid">
+                        <div class="device-card">
+                            <div class="device-image">
+                                <img src="router.png" alt="Router Security">
+                            </div>
+                            <div class="device-card-content">
+                                <div class="device-card-title">Router Security</div>
+                                <div class="device-card-desc">Validate AAA, management access, routing authentication, and control-plane hardening.</div>
+                            </div>
+                        </div>
+                        <div class="device-card">
+                            <div class="device-image">
+                                <img src="switch.png" alt="Switch Security">
+                            </div>
+                            <div class="device-card-content">
+                                <div class="device-card-title">Switch Security</div>
+                                <div class="device-card-desc">Detect VLAN and interface misconfigurations, port security gaps, and weak local controls.</div>
+                            </div>
+                        </div>
+                        <div class="device-card">
+                            <div class="device-image">
+                                <img src="firewall.png" alt="Firewall Security">
+                            </div>
+                            <div class="device-card-content">
+                                <div class="device-card-title">Firewall Security</div>
+                                <div class="device-card-desc">Review policy exposure, management hardening posture, and baseline compliance alignment.</div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="page-scan" class="page-section">
+                    <div class="scan-stats-grid">
+                        <div class="stat-item">
+                            <div class="stat-value" id="issueCount">0</div>
+                            <div class="stat-label">Audit Findings</div>
+                            <p style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 0.35rem;">Current unresolved controls</p>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value" id="reportCount">0</div>
+                            <div class="stat-label">Reports</div>
+                            <p style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 0.35rem;">Generated this session</p>
+                        </div>
+                    </div>
+
+                    <div class="grid-2" style="margin-bottom: 1.25rem; grid-template-columns: 1fr; align-items: start;">
+                        <div class="card">
+                            <div class="card-title">
+                                <i class="fas fa-crosshairs"></i>
+                                Target and Credentials
+                            </div>
+
+                            <div style="display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 0.75rem;">
+                                <div class="form-group">
+                                    <label>Target IP</label>
+                                    <input id="targetIP" type="text" placeholder="192.168.1.10" class="input-field" />
+                                </div>
+                                <div class="form-group">
+                                    <label>Attack Type</label>
+                                    <select id="attackType" class="input-field">
+                                        <option value="tcp">TCP SYN</option>
+                                        <option value="udp">UDP</option>
+                                        <option value="icmp">ICMP</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label>Brute Mode</label>
+                                    <select id="bruteType" class="input-field" onchange="toggleBruteUser()">
+                                        <option value="telnet">Telnet</option>
+                                        <option value="ssh">SSH</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div style="display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.75rem; margin-top: 0.75rem;">
+                                <div class="form-group">
+                                    <label>Threads</label>
+                                    <input id="threads" type="number" value="50" min="1" class="input-field" />
+                                </div>
+                                <div class="form-group">
+                                    <label>Duration</label>
+                                    <input id="duration" type="number" value="15" min="1" class="input-field" />
+                                </div>
+                                <div class="form-group">
+                                    <label>Target Device</label>
+                                    <select id="targetDeviceType" class="input-field" onchange="updateDeviceConfig()">
+                                        <option value="router">Router</option>
+                                        <option value="switch">Switch</option>
+                                        <option value="firewall">Firewall</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label>Audit Protocol</label>
+                                    <select id="auditProtocol" class="input-field">
+                                        <option value="ssh">SSH</option>
+                                        <option value="telnet">Telnet</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label>SSH User</label>
+                                    <input id="sshUsername" type="text" placeholder="admin" class="input-field" disabled />
+                                </div>
+                                <div class="form-group">
+                                    <label>Audit User</label>
+                                    <input id="auditUsername" type="text" placeholder="admin" class="input-field" />
+                                </div>
+                            </div>
+
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-top: 0.75rem;">
+                                <div class="form-group">
+                                    <label>Audit Password</label>
+                                    <input id="auditPassword" type="password" placeholder="••••••••" class="input-field" />
+                                </div>
+                                <div class="form-group">
+                                    <label>Enable Secret</label>
+                                    <input id="enableSecret" type="password" placeholder="••••••••" class="input-field" />
+                                </div>
+                            </div>
+
+                            <div class="card" style="margin-top: 1rem; margin-bottom: 0; padding: 1rem;">
+                                <div class="card-title" style="margin-bottom: 0.75rem;">
+                                    <i class="fas fa-play"></i>
+                                    Actions
+                                </div>
+                                <div class="button-grid" style="grid-template-columns: repeat(4, minmax(140px, 1fr));">
+                                    <button class="btn btn-primary" onclick="runScan()"><i class="fas fa-radar"></i> Port Scan</button>
+                                    <button class="btn btn-secondary" onclick="runAttack()"><i class="fas fa-bullseye"></i> Flood Attack</button>
+                                    <button class="btn btn-secondary" onclick="runBrute()"><i class="fas fa-key"></i> Brute Force</button>
+                                    <button class="btn btn-secondary" onclick="runAudit()"><i class="fas fa-terminal"></i> Config Audit</button>
+                                    <button class="btn btn-secondary" onclick="runHarden()"><i class="fas fa-sliders"></i> Hardening Plan</button>
+                                    <button class="btn btn-success" onclick="runReport()"><i class="fas fa-file-lines"></i> Session Report</button>
+                                    <button class="btn btn-secondary" onclick="viewLatestReport()"><i class="fas fa-eye"></i> View Latest Report</button>
+                                    <button class="btn btn-danger" onclick="resetSession()"><i class="fas fa-rotate"></i> Reset Session</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card">
+                            <div class="card-title">
+                                <i class="fas fa-terminal"></i>
+                                Execution Terminal
+                            </div>
+                            <div class="terminal" id="terminalOutput" style="min-height: 680px; max-height: 78vh;">
+                                >> Ready. Configure a target and run an operation.
+                            </div>
+                        </div>
+
+                        <div class="card">
+                            <div class="card-title">
+                                <i class="fas fa-history"></i>
+                                Recent Activity
+                            </div>
+                            <div id="activityLog" style="max-height: 250px; overflow-y: auto;">
+                                <p style="color: var(--text-secondary); font-size: 0.875rem;">No activity yet. Run an operation to see logs.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title">
+                            <i class="fas fa-file-pdf"></i>
+                            Latest Report Preview
+                        </div>
+                        <div id="latestReportPreview" class="empty-card">No report loaded yet. Run Session Report to generate and preview results directly.</div>
+                    </div>
+                </section>
+
+                <section id="page-settings" class="page-section">
+                    <header class="settings-header">
+                        <p class="settings-tag">Preferences</p>
+                        <h2 class="settings-title">Settings</h2>
+                        <p class="settings-desc">Choose how NetSec looks for your workflow. Theme applies instantly.</p>
+                    </header>
+
+                    <div class="card">
+                        <div class="card-title">
+                            <i class="fas fa-palette"></i>
+                            Theme
+                        </div>
+                        <div class="theme-grid">
+                            <button type="button" id="theme-light" class="theme-btn" onclick="setThemeMode('light')">
+                                <i class="fas fa-sun"></i>
+                                <span>Light</span>
+                            </button>
+                            <button type="button" id="theme-dark" class="theme-btn" onclick="setThemeMode('dark')">
+                                <i class="fas fa-moon"></i>
+                                <span>Dark</span>
+                            </button>
+                            <button type="button" id="theme-system" class="theme-btn" onclick="setThemeMode('system')">
+                                <i class="fas fa-desktop"></i>
+                                <span>System</span>
+                            </button>
+                        </div>
+                        <div id="themeStatus" class="theme-status">
+                            Current selection: system | Active appearance: dark
+                        </div>
+                    </div>
+                </section>
+            </main>
+
+            <!-- Hardening Modal -->
+            <div id="hardeningModalOverlay" class="hardening-modal-overlay" aria-hidden="true">
+                <div class="hardening-modal-panel">
+                    <div class="hardening-modal-header">
+                        <span>Hardening Feature Selection</span>
+                        <span id="hardeningModalTarget" class="hardening-modal-target"></span>
+                    </div>
+                    <div id="hardeningModalBody" class="hardening-modal-body"></div>
+                    <div class="hardening-modal-footer">
+                        <div id="hardeningModalError" class="hardening-modal-error"></div>
+                        <div class="hardening-modal-actions">
+                            <button id="hardeningModalCancel" class="btn btn-secondary" style="min-width: 100px;">Cancel</button>
+                            <button id="hardeningModalApply" class="btn btn-success" style="min-width: 100px;">Apply Selected</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Footer -->
+            <footer>
+                <div class="footer-text">
+                    <p>Made by: Muhammad, Muhammad Azan, Syed Arham Ahmed</p>
+                    <p>i221612, i221668, i221552 CY-B</p>
+                    <p>Muhammadd.khalidkarim@gmail.com, Mohammadazan101@gmail.com</p>
+                </div>
+                <img src="unilogo.png" alt="University Logo" class="footer-logo">
+            </footer>
+        </div>
+    </div>
+
+    <script>
+        const IS_FILE_MODE = window.location.protocol === 'file:';
+        const API_BASE = 'http://localhost:5000';
+        const LOGIN_PATH = IS_FILE_MODE ? 'login_new.html' : '/login';
+        let operationCount = 0;
+        let issueCount = 0;
+        let reportCount = 0;
+        let activities = [];
+        let latestReportName = '';
+        let currentThemeMode = 'system';
+        let sidebarCollapsed = false;
+        let sessionTests = [];
+        let terminalLines = ['>> Ready. Configure a target and run an operation.'];
+        const TERMINAL_MAX_LINES = 1500;
+
+        function getAuthToken() {
+            const params = new URLSearchParams(window.location.search);
+            const queryToken = params.get('token');
+            const storedToken = localStorage.getItem('netsec_token');
+
+            if (queryToken && queryToken !== storedToken) {
+                localStorage.setItem('netsec_token', queryToken);
+            }
+
+            return queryToken || storedToken || '';
+        }
+
+        function buildAuthHeaders(includeJson = true) {
+            const token = getAuthToken();
+            const headers = {};
+
+            if (includeJson) {
+                headers['Content-Type'] = 'application/json';
+            }
+
+            if (token) {
+                headers['Authorization'] = `Bearer ${token}`;
+            }
+
+            return headers;
+        }
+
+        function updateStats() {
+            const issuesEl = document.getElementById('issueCount');
+            const reportsEl = document.getElementById('reportCount');
+            if (issuesEl) issuesEl.textContent = issueCount;
+            if (reportsEl) reportsEl.textContent = reportCount;
+        }
+
+        function switchPage(event, page) {
+            if (event) event.preventDefault();
+            if (!page) return;
+            document.querySelectorAll('.page-section').forEach((section) => section.classList.remove('active'));
+            document.querySelectorAll('.sidebar .nav-item').forEach((item) => item.classList.remove('active'));
+
+            const section = document.getElementById(`page-${page}`);
+            if (section) section.classList.add('active');
+
+            const nav = document.querySelector(`.sidebar .nav-item[data-page="${page}"]`);
+            if (nav) nav.classList.add('active');
+
+            if (window.location.hash !== `#${page}`) {
+                history.replaceState(null, '', `#${page}`);
+            }
+        }
+
+        function bindSidebarNavigation() {
+            document.querySelectorAll('.sidebar .nav-item[data-page]').forEach((item) => {
+                item.addEventListener('click', (event) => {
+                    const page = item.getAttribute('data-page');
+                    switchPage(event, page);
+                });
+            });
+        }
+
+        function activatePageFromHash() {
+            const hashPage = (window.location.hash || '').replace('#', '').trim();
+            if (!hashPage) return;
+            const exists = document.getElementById(`page-${hashPage}`);
+            if (exists) {
+                switchPage(null, hashPage);
+            }
+        }
+
+        function getSystemTheme() {
+            return window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+        }
+
+        function applyThemeMode(mode) {
+            const resolved = mode === 'system' ? getSystemTheme() : mode;
+            document.body.classList.remove('theme-light');
+            if (resolved === 'light') {
+                document.body.classList.add('theme-light');
+            }
+
+            document.querySelectorAll('.theme-btn').forEach((btn) => btn.classList.remove('active'));
+            const activeBtn = document.getElementById(`theme-${mode}`);
+            if (activeBtn) activeBtn.classList.add('active');
+
+            const status = document.getElementById('themeStatus');
+            if (status) {
+                status.textContent = `Current selection: ${mode} | Active appearance: ${resolved}`;
+            }
+        }
+
+        function setThemeMode(mode) {
+            currentThemeMode = mode;
+            localStorage.setItem('netsec_theme_mode', mode);
+            applyThemeMode(mode);
+        }
+
+        function applySidebarState() {
+            const sidebar = document.getElementById('sidebar');
+            const icon = document.querySelector('#sidebarToggleBtn i');
+            if (!sidebar || !icon) return;
+
+            if (sidebarCollapsed) {
+                sidebar.classList.add('collapsed');
+                icon.className = 'fas fa-chevron-right';
+            } else {
+                sidebar.classList.remove('collapsed');
+                icon.className = 'fas fa-chevron-left';
+            }
+        }
+
+        function toggleSidebar() {
+            sidebarCollapsed = !sidebarCollapsed;
+            localStorage.setItem('netsec_sidebar_collapsed', sidebarCollapsed ? '1' : '0');
+            applySidebarState();
+        }
+
+        function addActivity(action, target, status) {
+            activities.unshift({ action, target, status, time: new Date().toLocaleTimeString() });
+            activities = activities.slice(0, 10);
+            renderActivities();
+        }
+
+        function renderActivities() {
+            const log = document.getElementById('activityLog');
+            if (activities.length === 0) {
+                log.innerHTML = '<p style="color: var(--text-secondary); font-size: 0.875rem;">No activity yet. Run an operation to see logs.</p>';
+                return;
+            }
+            log.innerHTML = activities.map(a => {
+                const icon = a.status === 'completed' ? '✓' : a.status === 'failed' ? '✗' : '⟳';
+                return `<div class="activity-item ${a.status}">
+                    ${icon} <strong>${a.action}</strong> → ${a.target} <span style="color: var(--text-secondary); font-size: 0.7rem;">${a.time}</span>
+                </div>`;
+            }).join('');
+        }
+
+        function renderTerminal() {
+            const terminal = document.getElementById('terminalOutput');
+            terminal.textContent = terminalLines.join('\n');
+            terminal.scrollTop = terminal.scrollHeight;
+        }
+
+        function logMessage(message, type = 'info') {
+            const now = new Date();
+            const timeString = now.toLocaleTimeString('en-US', {
+                hour12: false,
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit'
+            });
+
+            let prefix = '[INFO]';
+            if (type === 'error') prefix = '[ERROR]';
+            if (type === 'success') prefix = '[SUCCESS]';
+            if (type === 'task') prefix = '[TASK]';
+            if (type === 'summary') prefix = '[SUMMARY]';
+
+            terminalLines.push(`[${timeString}] ${prefix} ${message}`);
+            if (terminalLines.length > TERMINAL_MAX_LINES) {
+                terminalLines = terminalLines.slice(terminalLines.length - TERMINAL_MAX_LINES);
+            }
+            renderTerminal();
+        }
+
+        function clearTerminal() {
+            terminalLines = ['>> Terminal cleared.'];
+            renderTerminal();
+        }
+
+        function disableScanControls(disable = true) {
+            document.querySelectorAll('#page-scan button, #page-scan input, #page-scan select').forEach((el) => {
+                if (el.closest('.user-dropdown')) return;
+                if (el.textContent.includes('Reset Session')) return;
+                if (el.textContent.includes('Log out')) return;
+                el.disabled = disable;
+            });
+        }
+
+        function recordTest(testType, targetIP, status, timestamp) {
+            sessionTests.push({ type: testType, target: targetIP, status, time: timestamp });
+        }
+
+        function updateLatestReportPreview(text) {
+            const panel = document.getElementById('latestReportPreview');
+            panel.innerHTML = text;
+        }
+
+        async function fetchReportBlob(filename) {
+            const response = await fetch(`${API_BASE}/api/reports/${encodeURIComponent(filename)}`, {
+                method: 'GET',
+                headers: buildAuthHeaders(false)
+            });
+
+            if (!response.ok) {
+                let msg = `Failed to fetch report (${response.status})`;
+                try {
+                    const data = await response.json();
+                    msg = data.error || msg;
+                } catch (e) {
+                    // keep default message when response is not JSON
+                }
+                throw new Error(msg);
+            }
+
+            return response.blob();
+        }
+
+        async function downloadReportFile(filename) {
+            const blob = await fetchReportBlob(filename);
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        }
+
+        async function openReportFile(filename) {
+            const blob = await fetchReportBlob(filename);
+            const url = URL.createObjectURL(blob);
+            window.open(url, '_blank');
+            setTimeout(() => URL.revokeObjectURL(url), 20000);
+        }
+
+        function countFails(summary) {
+            if (!Array.isArray(summary)) return 0;
+            return summary.reduce((acc, line) => acc + (String(line).includes('[FAIL]') ? 1 : 0), 0);
+        }
+
+        async function runTask(endpoint, data, actionLabel) {
+            const targetIP = document.getElementById('targetIP').value.trim();
+            if (!targetIP) {
+                alert('Target IP required');
+                return;
+            }
+
+            data.targetIP = targetIP;
+            const startedAt = new Date().toLocaleTimeString();
+            addActivity(actionLabel, targetIP, 'running');
+            logMessage(`Initiating ${endpoint} for ${targetIP}`, 'task');
+            disableScanControls(true);
+
+            try {
+                const response = await fetch(`${API_BASE}${endpoint}`, {
+                    method: 'POST',
+                    headers: buildAuthHeaders(true),
+                    body: JSON.stringify(data)
+                });
+                const result = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(result.error || `HTTP ${response.status}`);
+                }
+
+                if (result.output) {
+                    logMessage('--- OUTPUT STREAM ---', 'task');
+                    result.output.split('\n').forEach((line) => {
+                        if (line.trim()) logMessage(line);
+                    });
+                } else if (result.log && result.summary) {
+                    logMessage('--- AUDIT SUMMARY ---', 'task');
+                    result.summary.forEach((line) => logMessage(line, 'summary'));
+                    logMessage('--- FULL LOG ---', 'task');
+                    result.log.forEach((line) => logMessage(line));
+                    issueCount = countFails(result.summary);
+                } else if (result.log && result.results) {
+                    logMessage('--- CONFIG APPLICATION ---', 'task');
+                    logMessage(`Status: ${result.status || 'Completed'}`, 'summary');
+                    logMessage('--- RESULTS SUMMARY ---', 'task');
+                    Object.entries(result.results).forEach(([key, value]) => {
+                        logMessage(`${key}: ${value}`, String(value).includes('[SUCCESS]') ? 'success' : 'error');
+                    });
+                    logMessage('--- DETAILED LOG ---', 'task');
+                    result.log.forEach((line) => logMessage(line));
+                } else {
+                    logMessage(JSON.stringify(result, null, 2));
+                }
+
+                operationCount++;
+                addActivity(actionLabel, targetIP, 'completed');
+                recordTest(endpoint.split('/').pop().toUpperCase(), targetIP, 'Completed', startedAt);
+            } catch (error) {
+                logMessage(`EXCEPTION: ${error.message}`, 'error');
+                addActivity(actionLabel, targetIP, 'failed');
+            } finally {
+                logMessage(`Process ${endpoint} terminated.`, 'task');
+                disableScanControls(false);
+                updateStats();
+            }
+        }
+
+        function updateDeviceConfig() {
+            const deviceType = document.getElementById('targetDeviceType').value;
+            const protocolSelect = document.getElementById('auditProtocol');
+            const auditPasswordInput = document.getElementById('auditPassword');
+            const secretInput = document.getElementById('enableSecret');
+
+            // Login password is always required for every profile.
+            auditPasswordInput.disabled = false;
+            
+            if (deviceType === 'firewall') {
+                protocolSelect.value = 'telnet';
+                protocolSelect.disabled = true;
+                secretInput.disabled = true;
+                secretInput.placeholder = 'Not required for firewall';
+            } else {
+                protocolSelect.disabled = false;
+                secretInput.disabled = false;
+                secretInput.placeholder = '••••••••';
+            }
+        }
+
+        function toggleBruteUser() {
+            const bruteType = document.getElementById('bruteType').value;
+            const sshUser = document.getElementById('sshUsername');
+            sshUser.disabled = bruteType !== 'ssh';
+        }
+
+        function toggleUserMenu(event) {
+            if (event) {
+                event.preventDefault();
+                event.stopPropagation();
+            }
+            const menu = document.getElementById('userMenu');
+            const btn = document.querySelector('.user-menu-btn');
+            const isOpen = menu.classList.toggle('show');
+            btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        }
+
+        function runScan() {
+            runTask('/api/scan', {}, 'Port Scan');
+        }
+
+        function runAttack() {
+            const type = document.getElementById('attackType').value;
+            const threads = parseInt(document.getElementById('threads').value, 10) || 50;
+            const duration = parseInt(document.getElementById('duration').value, 10) || 15;
+            runTask('/api/attack', { attackType: type, threads, duration }, `Flood Attack (${type.toUpperCase()})`);
+        }
+
+        function runBrute() {
+            const bruteType = document.getElementById('bruteType').value;
+            const sshUser = document.getElementById('sshUsername').value.trim();
+            const payload = { attackType: bruteType };
+            if (bruteType === 'ssh') {
+                if (!sshUser) {
+                    alert('SSH username is required for SSH brute-force');
+                    return;
+                }
+                payload.username = sshUser;
+            }
+            runTask('/api/brute', payload, `Brute Force (${bruteType.toUpperCase()})`);
+        }
+
+        function runAudit() {
+            const targetDeviceType = document.getElementById('targetDeviceType').value;
+            const protocol = targetDeviceType === 'firewall'
+                ? 'telnet'
+                : document.getElementById('auditProtocol').value;
+            const username = document.getElementById('auditUsername').value.trim();
+            const password = document.getElementById('auditPassword').value;
+            const enableSecret = document.getElementById('enableSecret').value;
+
+            let isValid = true;
+            let errorMsg = 'Auth Error: ';
+            if (!password) { isValid = false; errorMsg += 'Login Password missing. '; }
+            if (targetDeviceType !== 'firewall' && !enableSecret) { isValid = false; errorMsg += 'Enable Secret missing. '; }
+            if (protocol === 'ssh' && !username) { isValid = false; errorMsg += 'Username required for SSH.'; }
+
+            if (!isValid) {
+                logMessage(errorMsg.trim(), 'error');
+                return;
+            }
+
+            runTask('/api/audit', { protocol, targetDeviceType, username, password, enableSecret }, 'Config Audit');
+        }
+
+        function runHarden() {
+            applySecureConfig();
+        }
+
+        function getAuditCredentials() {
+            const targetDeviceType = document.getElementById('targetDeviceType').value;
+            const protocol = targetDeviceType === 'firewall'
+                ? 'telnet'
+                : document.getElementById('auditProtocol').value;
+            const username = document.getElementById('auditUsername').value.trim();
+            const password = document.getElementById('auditPassword').value;
+            const enableSecret = document.getElementById('enableSecret').value;
+            const targetIP = document.getElementById('targetIP').value.trim();
+
+            let isValid = true;
+            let errorMsg = 'Auth Error: ';
+            if (!targetIP) { isValid = false; errorMsg += 'Target IP missing. '; }
+            if (!password) { isValid = false; errorMsg += 'Login Password missing. '; }
+            if (targetDeviceType !== 'firewall' && !enableSecret) { isValid = false; errorMsg += 'Enable Secret missing. '; }
+            if (protocol === 'ssh' && !username) { isValid = false; errorMsg += 'Username required for SSH.'; }
+
+            if (!isValid) {
+                logMessage(errorMsg.trim(), 'error');
+                return null;
+            }
+
+            return { targetIP, protocol, targetDeviceType, username, password, enableSecret };
+        }
+
+        function parseArrayInput(raw) {
+            const text = (raw || '').trim();
+            if (!text) return [];
+
+            if ((text.startsWith('[') && text.endsWith(']')) || (text.startsWith('{') && text.endsWith('}'))) {
+                try {
+                    const parsed = JSON.parse(text);
+                    return Array.isArray(parsed) ? parsed : [parsed];
+                } catch (e) {
+                    return text.split(/\n|,/).map((item) => item.trim()).filter(Boolean);
+                }
+            }
+
+            return text.split(/\n|,/).map((item) => item.trim()).filter(Boolean);
+        }
+
+        function getDefaultValue(definition) {
+            if (Object.prototype.hasOwnProperty.call(definition, 'default')) return definition.default;
+            if (definition.type === 'boolean') return false;
+            if (definition.type === 'number') return 0;
+            if (definition.type === 'array') return [];
+            return '';
+        }
+
+        function buildPromptText(featureLabel, inputDef) {
+            const requiredText = inputDef.required ? 'Required' : 'Optional';
+            const helpText = inputDef.help ? `\nHelp: ${inputDef.help}` : '';
+            const defaultText = Object.prototype.hasOwnProperty.call(inputDef, 'default')
+                ? `\nDefault: ${JSON.stringify(inputDef.default)}`
+                : '';
+            return `${featureLabel} -> ${inputDef.name} (${inputDef.type}, ${requiredText})${helpText}${defaultText}`;
+        }
+
+        // Modal state for hardening
+        const hardeningModalState = {
+            pending: [],
+            auditSummary: {},
+            labelByKey: {}
+        };
+
+        function toSafeId(value) {
+            return String(value || '').replace(/[^a-zA-Z0-9_-]/g, '_');
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function buildFeatureInputField(featureId, def) {
+            const wrapper = document.createElement('div');
+            wrapper.className = 'hardening-feature-field';
+
+            const fieldId = `${featureId}_${toSafeId(def.name)}`;
+            const label = document.createElement('label');
+            label.setAttribute('for', fieldId);
+            label.textContent = `${def.name}${def.required ? ' *' : ''} (${def.type})`;
+            wrapper.appendChild(label);
+
+            const fallbackDefault = getDefaultValue(def);
+
+            if (def.type === 'array') {
+                const arrayList = document.createElement('div');
+                arrayList.className = 'hardening-array-list';
+                arrayList.id = fieldId;
+
+                const defaultArray = Array.isArray(fallbackDefault) ? fallbackDefault : [];
+                if (defaultArray.length > 0) {
+                    for (let i = 0; i < defaultArray.length; i++) {
+                        createArrayRowElement(arrayList, defaultArray[i]);
+                    }
+                } else {
+                    createArrayRowElement(arrayList, '');
+                }
+
+                const addBtn = document.createElement('button');
+                addBtn.type = 'button';
+                addBtn.className = 'btn btn-secondary hardening-feature-add-btn';
+                addBtn.textContent = 'ADD ENTRY';
+                addBtn.onclick = () => createArrayRowElement(arrayList, '');
+
+                wrapper.appendChild(arrayList);
+                wrapper.appendChild(addBtn);
+            } else if (def.type === 'boolean') {
+                const toggleWrap = document.createElement('label');
+                toggleWrap.style.display = 'flex';
+                toggleWrap.style.alignItems = 'center';
+                toggleWrap.style.gap = '0.5rem';
+                toggleWrap.style.cursor = 'pointer';
+
+                const checkbox = document.createElement('input');
+                checkbox.type = 'checkbox';
+                checkbox.id = fieldId;
+                checkbox.checked = Boolean(fallbackDefault);
+
+                const span = document.createElement('span');
+                span.textContent = 'Enabled';
+                span.style.fontSize = '0.85rem';
+
+                toggleWrap.appendChild(checkbox);
+                toggleWrap.appendChild(span);
+                wrapper.appendChild(toggleWrap);
+            } else {
+                const input = document.createElement('input');
+                input.id = fieldId;
+                input.type = def.type === 'number' ? 'number' : (def.name.toLowerCase().includes('password') || def.name.toLowerCase().includes('secret') ? 'password' : 'text');
+                input.value = fallbackDefault === null || fallbackDefault === undefined ? '' : String(fallbackDefault);
+                input.placeholder = `Enter ${def.name.toLowerCase()}`;
+                wrapper.appendChild(input);
+            }
+
+            if (def.help) {
+                const help = document.createElement('div');
+                help.className = 'hardening-feature-help';
+                help.textContent = `Help: ${def.help}`;
+                wrapper.appendChild(help);
+            }
+
+            return wrapper;
+        }
+
+        function createArrayRowElement(container, value = '') {
+            const row = document.createElement('div');
+            row.className = 'hardening-array-row';
+
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.value = value;
+            input.placeholder = 'Value';
+
+            const removeBtn = document.createElement('button');
+            removeBtn.type = 'button';
+            removeBtn.className = 'btn btn-danger btn-mini';
+            removeBtn.textContent = 'REMOVE';
+            removeBtn.onclick = () => {
+                if (container.querySelectorAll('.hardening-array-row').length <= 1) {
+                    input.value = '';
+                    return;
+                }
+                row.remove();
+            };
+
+            row.appendChild(input);
+            row.appendChild(removeBtn);
+            container.appendChild(row);
+        }
+
+        function isFeatureConfigured(auditSummary, featureKey) {
+            const finding = (auditSummary && auditSummary[featureKey]) || '';
+            return typeof finding === 'string' && finding.startsWith('[PASS]');
+        }
+
+        function getFeatureLabel(featureKey) {
+            return hardeningModalState.labelByKey[featureKey] || featureKey;
+        }
+
+        function setFeatureInputsState(featureId, enabled) {
+            const inputRegion = document.getElementById(`inputs_${featureId}`);
+            if (!inputRegion) return;
+
+            inputRegion.style.opacity = enabled ? '1' : '0.45';
+            const controls = inputRegion.querySelectorAll('input, button, select, textarea');
+            for (let i = 0; i < controls.length; i++) {
+                if (controls[i].textContent && controls[i].textContent.includes('ADD')) {
+                    controls[i].disabled = !enabled;
+                } else if (!controls[i].textContent) {
+                    controls[i].disabled = !enabled;
+                }
+            }
+        }
+
+        function refreshDependencyStates() {
+            const pending = hardeningModalState.pending || [];
+            const auditSummary = hardeningModalState.auditSummary || {};
+
+            for (let i = 0; i < pending.length; i++) {
+                const feature = pending[i];
+                const deps = Array.isArray(feature.dependsOn) ? feature.dependsOn : [];
+                const featureId = toSafeId(feature.feature);
+                const applyBox = document.getElementById(`apply_${featureId}`);
+                const depHint = document.getElementById(`deps_${featureId}`);
+                if (!applyBox) continue;
+
+                const unmet = [];
+                for (let j = 0; j < deps.length; j++) {
+                    const depKey = deps[j];
+                    const depApplyBox = document.getElementById(`apply_${toSafeId(depKey)}`);
+                    const selectedInModal = Boolean(depApplyBox && depApplyBox.checked);
+                    const alreadyConfigured = isFeatureConfigured(auditSummary, depKey);
+
+                    if (!selectedInModal && !alreadyConfigured) {
+                        unmet.push(depKey);
+                    }
+                }
+
+                if (unmet.length > 0) {
+                    if (applyBox.checked) {
+                        applyBox.checked = false;
+                    }
+                    applyBox.disabled = true;
+                    applyBox.closest('.hardening-feature-card').classList.add('disabled');
+                    if (depHint) {
+                        depHint.innerHTML = `<i class="fas fa-lock" style="color: var(--error);"></i> Requires ${unmet.map(getFeatureLabel).join(', ')} to be configured or selected.`;
+                    }
+                    setFeatureInputsState(featureId, false);
+                } else {
+                    applyBox.disabled = false;
+                    applyBox.closest('.hardening-feature-card').classList.remove('disabled');
+                    if (depHint) {
+                        depHint.textContent = '';
+                    }
+                    setFeatureInputsState(featureId, applyBox.checked);
+                }
+            }
+        }
+
+        function renderHardeningModal(pending, targetIP, auditSummary) {
+            const body = document.getElementById('hardeningModalBody');
+            body.innerHTML = '';
+
+            const errorDiv = document.getElementById('hardeningModalError');
+            errorDiv.textContent = '';
+
+            const target = document.getElementById('hardeningModalTarget');
+            target.textContent = `target: ${targetIP}`;
+
+            hardeningModalState.pending = pending || [];
+            hardeningModalState.auditSummary = auditSummary || {};
+            hardeningModalState.labelByKey = {};
+
+            for (let i = 0; i < hardeningModalState.pending.length; i++) {
+                const item = hardeningModalState.pending[i];
+                hardeningModalState.labelByKey[item.feature] = item.label || item.feature;
+            }
+
+            for (let i = 0; i < pending.length; i++) {
+                const feature = pending[i];
+                const featureId = toSafeId(feature.feature);
+                const label = feature.label || feature.feature;
+
+                const card = document.createElement('div');
+                card.className = 'hardening-feature-card';
+
+                const head = document.createElement('div');
+                head.className = 'hardening-feature-head';
+
+                const title = document.createElement('div');
+                title.className = 'hardening-feature-title';
+                title.innerHTML = `${i + 1}. ${escapeHtml(label)}`;
+
+                const toggleWrap = document.createElement('div');
+                toggleWrap.className = 'hardening-feature-toggle';
+
+                const checkbox = document.createElement('input');
+                checkbox.type = 'checkbox';
+                checkbox.id = `apply_${featureId}`;
+                checkbox.checked = false;
+
+                const label_elem = document.createElement('label');
+                label_elem.htmlFor = `apply_${featureId}`;
+                label_elem.textContent = 'Apply';
+
+                toggleWrap.appendChild(checkbox);
+                toggleWrap.appendChild(label_elem);
+
+                head.appendChild(title);
+                head.appendChild(toggleWrap);
+                card.appendChild(head);
+
+                const findings = document.createElement('div');
+                findings.className = 'hardening-feature-finding';
+                findings.textContent = `Finding: ${feature.finding || 'No finding text provided.'}`;
+                if (feature.warning) {
+                    findings.innerHTML += `<div class="hardening-feature-warning" style="margin-top: 0.5rem; display: flex; align-items: flex-start; gap: 0.5rem;"><i class="fas fa-exclamation-triangle"></i><span>${escapeHtml(feature.warning)}</span></div>`;
+                }
+                card.appendChild(findings);
+
+                const dependencyHint = document.createElement('div');
+                dependencyHint.className = 'hardening-feature-dependency';
+                dependencyHint.id = `deps_${featureId}`;
+                card.appendChild(dependencyHint);
+
+                const inputRegion = document.createElement('div');
+                inputRegion.className = 'hardening-feature-inputs';
+                inputRegion.id = `inputs_${featureId}`;
+
+                const defs = feature.inputs || [];
+                for (let j = 0; j < defs.length; j++) {
+                    inputRegion.appendChild(buildFeatureInputField(featureId, defs[j]));
+                }
+
+                card.appendChild(inputRegion);
+                body.appendChild(card);
+
+                checkbox.addEventListener('change', () => {
+                    setFeatureInputsState(featureId, checkbox.checked);
+                    refreshDependencyStates();
+                });
+
+                setFeatureInputsState(featureId, false);
+            }
+
+            refreshDependencyStates();
+        }
+
+        function extractHardeningSelections(pending) {
+            const selections = {};
+            const featureInputs = {};
+
+            for (let i = 0; i < pending.length; i++) {
+                const feature = pending[i];
+                const featureId = toSafeId(feature.feature);
+                const applyBox = document.getElementById(`apply_${featureId}`);
+                const selected = Boolean(applyBox && applyBox.checked);
+
+                selections[feature.feature] = selected;
+                if (!selected) continue;
+
+                const values = {};
+                const defs = feature.inputs || [];
+
+                for (let j = 0; j < defs.length; j++) {
+                    const def = defs[j];
+                    const fieldId = `${featureId}_${toSafeId(def.name)}`;
+                    const fallbackDefault = getDefaultValue(def);
+                    let value = fallbackDefault;
+
+                    if (def.type === 'array') {
+                        const region = document.getElementById(fieldId);
+                        const arrValues = [];
+                        if (region) {
+                            const rows = region.querySelectorAll('.hardening-array-row input');
+                            for (let k = 0; k < rows.length; k++) {
+                                const item = rows[k].value.trim();
+                                if (item) arrValues.push(item);
+                            }
+                        }
+                        value = arrValues;
+                    } else if (def.type === 'boolean') {
+                        const check = document.getElementById(fieldId);
+                        value = Boolean(check && check.checked);
+                    } else if (def.type === 'number') {
+                        const input = document.getElementById(fieldId);
+                        const n = Number(input ? input.value : '');
+                        if (Number.isNaN(n)) {
+                            return { error: `Invalid number for ${def.name} in ${feature.label || feature.feature}.` };
+                        }
+                        value = n;
+                    } else {
+                        const input = document.getElementById(fieldId);
+                        value = input ? input.value.trim() : '';
+                    }
+
+                    if (def.required) {
+                        const isMissing = value === '' || value === null || value === undefined || (Array.isArray(value) && value.length === 0);
+                        if (isMissing) {
+                            return { error: `${def.name} is required for ${feature.label || feature.feature}.` };
+                        }
+                    }
+
+                    values[def.name] = value;
+                }
+
+                featureInputs[feature.feature] = values;
+            }
+
+            return { selections, featureInputs };
+        }
+
+        function openHardeningModal(pending, protocol, targetIP, auditSummary) {
+            return new Promise((resolve) => {
+                renderHardeningModal(pending, targetIP, auditSummary);
+                const overlay = document.getElementById('hardeningModalOverlay');
+                overlay.classList.add('show');
+                overlay.setAttribute('aria-hidden', 'false');
+
+                const closeModal = (result) => {
+                    overlay.classList.remove('show');
+                    overlay.setAttribute('aria-hidden', 'true');
+                    document.getElementById('hardeningModalCancel').onclick = null;
+                    document.getElementById('hardeningModalApply').onclick = null;
+                    resolve(result);
+                };
+
+                document.getElementById('hardeningModalCancel').onclick = () => closeModal(null);
+                document.getElementById('hardeningModalApply').onclick = () => {
+                    const extracted = extractHardeningSelections(pending);
+                    if (extracted.error) {
+                        document.getElementById('hardeningModalError').textContent = extracted.error;
+                        return;
+                    }
+                    closeModal(extracted);
+                };
+            });
+        }
+
+        function applySecureConfig() {
+            const creds = getAuditCredentials();
+            if (!creds) return;
+
+            const { targetIP, protocol, targetDeviceType, username, password, enableSecret } = creds;
+            addActivity('Hardening Plan', targetIP, 'running');
+
+            (async () => {
+                logMessage('Starting hardening plan phase...', 'task');
+                disableScanControls(true);
+
+                try {
+                    const planResponse = await fetch(`${API_BASE}/api/apply-secure-config`, {
+                        method: 'POST',
+                        headers: buildAuthHeaders(true),
+                        body: JSON.stringify({ action: 'plan', targetIP, protocol, targetDeviceType, username, password, enableSecret })
+                    });
+
+                    const planResult = await planResponse.json();
+                    if (!planResponse.ok) {
+                        throw new Error(planResult.error || `Plan failed with status ${planResponse.status}`);
+                    }
+
+                    logMessage('--- HARDENING PLAN / AUDIT ---', 'task');
+                    if (planResult.deviceRole) {
+                        logMessage(`Detected device role: ${String(planResult.deviceRole).toUpperCase()}`, 'task');
+                    }
+                    if (planResult.targetDeviceType) {
+                        logMessage(`Selected target profile: ${String(planResult.targetDeviceType).toUpperCase()}`, 'task');
+                    }
+                    if (planResult.auditSummary) {
+                        const summaryValues = Object.values(planResult.auditSummary);
+                        summaryValues.forEach((line) => logMessage(line, 'summary'));
+                        issueCount = countFails(summaryValues);
+                    }
+
+                    if (Array.isArray(planResult.auditLog)) {
+                        logMessage('--- PLAN DETAIL LOG ---', 'task');
+                        planResult.auditLog.forEach((line) => logMessage(line));
+                    }
+
+                    const pending = Array.isArray(planResult.pendingFeatures) ? planResult.pendingFeatures : [];
+                    if (pending.length === 0) {
+                        logMessage('No pending hardening features found. Configuration is already compliant.', 'success');
+                        addActivity('Hardening Plan', targetIP, 'completed');
+                        operationCount++;
+                        updateStats();
+                        return;
+                    }
+
+                    logMessage(`Pending features requiring decision: ${pending.length}`, 'task');
+
+                    // Open modal for feature selection
+                    const decisionResult = await openHardeningModal(pending, protocol, targetIP, planResult.auditSummary || {});
+                    if (!decisionResult) {
+                        logMessage('Hardening apply cancelled by user.', 'task');
+                        addActivity('Hardening Plan', targetIP, 'completed');
+                        operationCount++;
+                        updateStats();
+                        return;
+                    }
+
+                    const { selections, featureInputs } = decisionResult;
+
+                    // Final safety checks
+                    if (
+                        protocol === 'telnet' &&
+                        selections.secure_mgmt &&
+                        featureInputs.secure_mgmt &&
+                        featureInputs.secure_mgmt.enforceSshOnly === true &&
+                        featureInputs.secure_mgmt.confirmTelnetLockout !== true
+                    ) {
+                        selections.secure_mgmt = false;
+                        delete featureInputs.secure_mgmt;
+                        logMessage('Secure Management auto-skipped: SSH-only over Telnet was not explicitly confirmed.', 'info');
+                    }
+
+                    if (
+                        selections.access_controller &&
+                        (!featureInputs.access_controller ||
+                            !Array.isArray(featureInputs.access_controller.allowNetworks) ||
+                            featureInputs.access_controller.allowNetworks.length === 0)
+                    ) {
+                        selections.access_controller = false;
+                        delete featureInputs.access_controller;
+                        logMessage('Access Controller auto-skipped: no allowNetworks were provided.', 'info');
+                    }
+
+                    const selectedCount = Object.values(selections).filter(Boolean).length;
+                    if (selectedCount === 0) {
+                        logMessage('No features selected for apply. Hardening aborted safely.', 'task');
+                        addActivity('Hardening Plan', targetIP, 'completed');
+                        operationCount++;
+                        updateStats();
+                        return;
+                    }
+
+                    const finalConfirm = confirm(
+                        `Apply selected hardening changes to ${targetIP}?\nSelected features: ${selectedCount}\nSkipped: ${pending.length - selectedCount}`
+                    );
+                    if (!finalConfirm) {
+                        logMessage('Hardening apply cancelled by user before execution.', 'warning');
+                        addActivity('Hardening Plan', targetIP, 'completed');
+                        operationCount++;
+                        updateStats();
+                        return;
+                    }
+
+                    logMessage('Submitting apply request with selected features...', 'task');
+                    const applyResponse = await fetch(`${API_BASE}/api/apply-secure-config`, {
+                        method: 'POST',
+                        headers: buildAuthHeaders(true),
+                        body: JSON.stringify({
+                            action: 'apply',
+                            targetIP,
+                            protocol,
+                            targetDeviceType,
+                            username,
+                            password,
+                            enableSecret,
+                            selections,
+                            featureInputs
+                        })
+                    });
+
+                    const applyResult = await applyResponse.json();
+                    if (!applyResponse.ok) {
+                        throw new Error(applyResult.error || `Apply failed with status ${applyResponse.status}`);
+                    }
+
+                    logMessage('--- CONFIG APPLICATION ---', 'task');
+                    logMessage(`Status: ${applyResult.status || 'Completed'}`, 'summary');
+                    logMessage('--- RESULTS SUMMARY ---', 'task');
+                    if (applyResult.results) {
+                        Object.entries(applyResult.results).forEach(([key, value]) => {
+                            const kind = String(value).includes('[SUCCESS]') ? 'success' : 'error';
+                            logMessage(`${key}: ${value}`, kind);
+                        });
+                    }
+                    if (Array.isArray(applyResult.log)) {
+                        logMessage('--- DETAILED LOG ---', 'task');
+                        applyResult.log.forEach((line) => logMessage(line));
+                    }
+
+                    addActivity('Hardening Plan', targetIP, 'completed');
+                    operationCount++;
+                    recordTest('APPLY-SECURE-CONFIG', targetIP, 'Completed', new Date().toLocaleTimeString());
+                } catch (error) {
+                    logMessage(`EXCEPTION: ${error.message}`, 'error');
+                    addActivity('Hardening Plan', targetIP, 'failed');
+                } finally {
+                    disableScanControls(false);
+                    updateStats();
+                }
+            })();
+        }
+
+        function runReport() {
+            if (sessionTests.length === 0) {
+                logMessage('No session data available. Run diagnostics first.', 'error');
+                return;
+            }
+
+            const target = document.getElementById('targetIP').value.trim() || 'session';
+            addActivity('Session Report', target, 'running');
+            logMessage('[*] Compiling Session PDF...', 'task');
+
+            fetch(`${API_BASE}/api/session-report`, {
+                method: 'POST',
+                headers: buildAuthHeaders(true)
+            })
+                .then((response) => {
+                    if (!response.ok) {
+                        return response.json().then((data) => {
+                            throw new Error(data.error || 'Report generation failed');
+                        });
+                    }
+                    return response.json();
+                })
+                .then((result) => {
+                    if (result.error) {
+                        throw new Error(result.error);
+                    }
+
+                    latestReportName = result.report_filename;
+                    return downloadReportFile(latestReportName).then(() => result);
+                })
+                .then((result) => {
+                    latestReportName = result.report_filename;
+
+                    reportCount++;
+                    operationCount++;
+                    addActivity('Session Report', latestReportName, 'completed');
+                    updateLatestReportPreview(
+                        `<p style="margin-bottom: 0.5rem;">Currently loaded: ${latestReportName}</p><p style="font-size: 0.8rem; color: var(--text-secondary);">Downloaded from backend endpoint /api/reports/${latestReportName}</p>`
+                    );
+                    logMessage(`[+] Report Downloaded: ${latestReportName}`, 'success');
+                    updateStats();
+                })
+                .catch((err) => {
+                    logMessage(`Report Generation Failed: ${err.message}`, 'error');
+                    addActivity('Session Report', target, 'failed');
+                });
+        }
+
+        function viewLatestReport() {
+            if (!latestReportName) {
+                alert('No downloaded report available yet');
+                return;
+            }
+            openReportFile(latestReportName)
+                .then(() => {
+                    logMessage(`Opened report ${latestReportName}`, 'task');
+                })
+                .catch((error) => {
+                    logMessage(`Unable to open report: ${error.message}`, 'error');
+                });
+        }
+
+        function resetSession() {
+            operationCount = 0;
+            issueCount = 0;
+            reportCount = 0;
+            latestReportName = '';
+            activities = [];
+            sessionTests = [];
+            clearTerminal();
+            logMessage('Session reset. Ready for new operations.', 'task');
+            document.getElementById('latestReportPreview').textContent = 'No report loaded yet. Run Session Report to generate and preview results directly.';
+            renderActivities();
+            updateStats();
+        }
+
+        function logout() {
+            localStorage.removeItem('netsec_token');
+            localStorage.removeItem('netsec_user');
+            window.location.href = LOGIN_PATH;
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const token = getAuthToken();
+            if (!token) {
+                window.location.href = LOGIN_PATH;
+                return;
+            }
+
+            const user = JSON.parse(localStorage.getItem('netsec_user') || '{}');
+            const avatar = document.querySelector('.user-avatar');
+            if (avatar) {
+                const source = (user.username || user.email || 'NS').toUpperCase();
+                avatar.textContent = source.slice(0, 2);
+            }
+
+            currentThemeMode = localStorage.getItem('netsec_theme_mode') || 'system';
+            applyThemeMode(currentThemeMode);
+
+            sidebarCollapsed = localStorage.getItem('netsec_sidebar_collapsed') === '1';
+            applySidebarState();
+
+            if (window.matchMedia) {
+                window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => {
+                    if (currentThemeMode === 'system') {
+                        applyThemeMode('system');
+                    }
+                });
+            }
+
+            updateDeviceConfig();
+            toggleBruteUser();
+            updateStats();
+            renderTerminal();
+            bindSidebarNavigation();
+            activatePageFromHash();
+
+            window.addEventListener('hashchange', () => {
+                activatePageFromHash();
+            });
+
+            document.addEventListener('click', (e) => {
+                const menu = document.getElementById('userMenu');
+                const btn = document.querySelector('.user-menu-btn');
+                if (menu && btn && !btn.contains(e.target) && !menu.contains(e.target)) {
+                    menu.classList.remove('show');
+                    btn.setAttribute('aria-expanded', 'false');
+                }
+            });
+        });
+    </script>
+</body>
+</html>

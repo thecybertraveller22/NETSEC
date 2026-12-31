@@ -1,0 +1,58 @@
+I have a very basic router configured with these commands
+
+configure terminal
+
+hostname R1
+
+no ip domain-lookup
+
+!
+
+interface FastEthernet0/0
+
+ description Internal LAN (towards Kali-1)
+
+ ip address 10.0.0.1 255.255.255.0
+
+ speed 100
+
+ duplex full
+
+ no shutdown
+
+!
+
+interface FastEthernet0/1
+
+ description External Network
+
+ ip address 203.0.113.1 255.255.255.0
+
+ speed 100
+
+ duplex full
+
+ no shutdown
+
+!
+
+end
+
+write memory
+
+R1#config t
+
+R1(config)#enable secret cisco
+
+R1(config)#line vty 0 4
+
+R1(config-line)#password ciscocisco123
+
+R1(config-line)#login
+
+R1(config-line)#end
+
+R1#write mem
+
+
+I am using a simulated GNS3 env with a kali linux attached.

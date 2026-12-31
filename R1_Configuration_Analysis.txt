@@ -1,0 +1,355 @@
+================================================================================
+                    R1 ROUTER CONFIGURATION ANALYSIS
+                         GNS3 LAB ENVIRONMENT
+                          December 5, 2025
+================================================================================
+
+DEVICE INFORMATION
+================================================================================
+Hostname:               R1
+Device Type:            Cisco 7206VXR (NPE400)
+IOS Version:            15.2(4)S5
+Uptime:                 21 minutes
+Configuration Size:     1609 bytes (running), 1709 bytes (startup)
+Last Configuration Change: 15:19:04 UTC Tue Oct 21 2025
+
+
+NETWORK CONNECTIVITY
+================================================================================
+Interface: FastEthernet0/0
+  - IP Address:         10.0.0.1/24
+  - Status:             UP / Line Protocol UP
+  - Speed:              100 Mb/s (Full-duplex)
+  - MAC Address:        ca01.05f9.0008
+  - Purpose:            Internal LAN (towards Kali-1)
+
+Interface: FastEthernet0/1
+  - IP Address:         203.0.113.1/24
+  - Status:             UP / Line Protocol UP
+  - Speed:              100 Mb/s (Full-duplex)
+  - MAC Address:        ca01.05f9.0006
+  - Purpose:            External Network
+
+Inactive Interfaces:
+  - Serial1/0 to Serial1/7: All administratively down (shutdown)
+  - FastEthernet2/0 to FastEthernet2/1: All administratively down (shutdown)
+
+
+SECURITY CONFIGURATION AUDIT RESULTS
+================================================================================
+
+Your NetSec tool will perform these checks:
+
+1. VTY ACCESS CONTROL LISTS
+   Current Config:
+     line vty 0 4
+       password cisco
+       login
+   
+   Status: ⚠️  FAIL - No ACL applied
+   Issue: VTY lines lack access-class (access control list)
+   
+   Risk: Anyone who can reach the router can attempt to access it
+   Recommendation: Apply an access-class to restrict VTY access
+   
+   Fix Example:
+     configure terminal
+     access-list 1 permit 203.0.113.0 0.0.0.255
+     line vty 0 4
+       access-class 1 in
+       exit
+     end
+
+
+2. MINIMUM PASSWORD LENGTH
+   Current Config:
+     NO security passwords min-length configuration found
+   
+   Status: ⚠️  FAIL - Not configured
+   Issue: No minimum password length requirement enforced
+   
+   Risk: Weak passwords can be set and used
+   Recommendation: Set minimum 8-character password requirement
+   
+   Fix Example:
+     configure terminal
+     security passwords min-length 8
+     end
+
+
+3. LOGGING CONFIGURATION
+   Current Config:
+     service timestamps debug datetime msec
+     service timestamps log datetime msec
+     (No logging host, monitor, or buffered logging)
+   
+   Status: ⚠️  FAIL - No remote logging configured
+   Issue: Logging is timestamped but not sent to remote server
+   
+   Risk: Logs only stay on router and are lost if router crashes/reboots
+   Recommendation: Configure remote syslog server
+   
+   Fix Example:
+     configure terminal
+     logging 203.0.113.2
+     logging host 203.0.113.2
+     logging monitor informational
+     logging buffered 10000
+     end
+
+
+4. VTY IDLE SESSION TIMEOUT
+   Current Config:
+     line con 0
+       exec-timeout 0 0    ← IDLE TIMEOUT IS 0 (NEVER TIMES OUT!)
+     line aux 0
+       exec-timeout 0 0    ← IDLE TIMEOUT IS 0 (NEVER TIMES OUT!)
+     line vty 0 4
+       [NO exec-timeout configured - defaults to 10 minutes]
+   
+   Status: ⚠️  FAIL - Idle timeout not properly configured on VTY
+   Issue: Console/Aux lines never timeout; VTY has default timeout
+   
+   Risk: Idle console sessions can be hijacked; potential security risk
+   Recommendation: Set idle timeout to 15 minutes or less
+   
+   Fix Example:
+     configure terminal
+     line vty 0 4
+       exec-timeout 10 0
+       exit
+     line con 0
+       exec-timeout 10 0
+       exit
+     line aux 0
+       exec-timeout 10 0
+       exit
+     end
+
+
+5. SNMP CONFIGURATION
+   Current Status:
+     %SNMP agent not enabled
+     show snmp user: %SNMP agent not enabled
+     show running-config | include snmp-server community: [NO OUTPUT]
+   
+   Status: ✅ PASS (but not configured)
+   Reason: While SNMP is not enabled, no insecure community strings found
+   
+   Note: SNMP is completely disabled, so no security risk currently
+   Future Consideration: If SNMP is enabled, use SNMPv3 with authentication
+
+
+6. DATE/TIME SYNCHRONIZATION (NTP)
+   Current Status:
+     %NTP is not enabled.
+     show running-config | include ntp server: [NO OUTPUT]
+   
+   Status: ⚠️  FAIL - NTP not configured
+   Issue: No Network Time Protocol server configured
+   
+   Risk: Incorrect time can cause issues with logs, certificates, and audit trails
+   Recommendation: Configure NTP server
+   
+   Fix Example:
+     configure terminal
+     clock timezone UTC 0
+     ntp server 203.0.113.2 prefer
+     end
+
+
+7. ENABLE SECRET PASSWORD
+   Current Config:
+     enable secret 5 $1$WILh$Jt12av2F5jt0EQ625csn41
+   
+   Status: ✅ PASS (Encrypted)
+   Issue: Enable secret is present and encrypted (type 5 = MD5)
+   
+   Note: MD5 is acceptable for this version; cannot retrieve plaintext
+
+
+8. HTTP SERVICES
+   Current Config:
+     no ip http server
+     no ip http secure-server
+   
+   Status: ✅ PASS - Both disabled
+   Issue: HTTP/HTTPS web servers are disabled
+   
+   Risk Level: Low (properly disabled)
+
+
+SUMMARY OF SECURITY ISSUES
+================================================================================
+
+CRITICAL ISSUES (Must Fix):
+  1. No VTY Access Control List
+  2. No Minimum Password Length Policy
+  3. Idle Timeout Not Configured on VTY
+
+HIGH PRIORITY ISSUES (Should Fix):
+  4. No Remote Logging Configuration
+  5. NTP Not Configured
+
+LOW PRIORITY ISSUES (Nice to Have):
+  6. SNMP Disabled (not an issue if not needed)
+
+SECURE CONFIGURATIONS (Good):
+  ✓ Enable Secret is encrypted
+  ✓ HTTP/HTTPS servers disabled
+  ✓ ICMP rate-limiting not disabled
+
+
+NETMIKO CONNECTIVITY DETAILS
+================================================================================
+
+SSH Access:
+  - Device Type: cisco_ios
+  - Host: 203.0.113.1
+  - Username: admin (or other configured user)
+  - Password: [Required - not set in default config]
+  - Enable Secret: $1$WILh$Jt12av2F5jt0EQ625csn41 (encrypted)
+
+Telnet Access:
+  - Device Type: cisco_ios_telnet
+  - Host: 203.0.113.1
+  - VTY Password: cisco (plaintext - INSECURE!)
+  - Enable Secret: [same as above]
+
+Note: Current config allows Telnet with password "cisco" - INSECURE!
+
+
+RECOMMENDED HARDENING STEPS
+================================================================================
+
+Step 1: Set Minimum Password Length
+  configure terminal
+  security passwords min-length 8
+  end
+
+Step 2: Create Access Control List for VTY
+  configure terminal
+  ip access-list standard VTY_ACCESS
+    permit 203.0.113.0 0.0.0.255
+    deny any
+    exit
+  line vty 0 4
+    access-class VTY_ACCESS in
+    exec-timeout 15 0
+    exit
+  end
+
+Step 3: Configure Remote Logging
+  configure terminal
+  logging 203.0.113.2
+  logging trap informational
+  logging buffered 10000
+  end
+
+Step 4: Configure NTP
+  configure terminal
+  ntp server 203.0.113.2 prefer
+  end
+
+Step 5: Disable Telnet, Enable SSH (Recommended)
+  configure terminal
+  username admin password SecurePassword123!
+  ip ssh version 2
+  line vty 0 4
+    transport input ssh
+    exit
+  end
+
+Step 6: Save Configuration
+  write memory
+  or
+  copy running-config startup-config
+
+
+TESTING COMMANDS FOR NETSEC TOOLKIT
+================================================================================
+
+Port Scan Command:
+  sudo ./scanner_cli --target 203.0.113.1 --scan
+
+Configuration Audit:
+  Via Web API:
+  POST /api/audit
+  {
+    "targetIP": "203.0.113.1",
+    "protocol": "ssh" or "telnet",
+    "username": "admin",
+    "password": "your_password",
+    "enableSecret": "enable_secret_here"
+  }
+
+Brute Force (Telnet):
+  sudo ./scanner_cli --target 203.0.113.1 --brute-telnet
+  (Requires passwords.txt with common passwords)
+
+Brute Force (SSH):
+  sudo ./scanner_cli --target 203.0.113.1 --brute-ssh --user admin
+  (Requires passwords.txt with common passwords)
+
+TCP SYN Flood Attack (Simulation):
+  sudo ./scanner_cli --target 203.0.113.1 --attack tcp --threads 50 --duration 15
+
+UDP Flood Attack (Simulation):
+  sudo ./scanner_cli --target 203.0.113.1 --attack udp --threads 50 --duration 15
+
+ICMP Flood Attack (Simulation):
+  sudo ./scanner_cli --target 203.0.113.1 --attack icmp --threads 50 --duration 15
+
+
+CURRENT VULNERABILITIES SUMMARY
+================================================================================
+
+Vulnerability                    Severity    Evidence
+---------------------------------------------------------------------------
+No VTY ACL                       HIGH        line vty 0 4 - no access-class
+No Minimum Password Length       MEDIUM      No security config found
+No Remote Logging               MEDIUM      No logging host configured
+No NTP Configuration            LOW         %NTP is not enabled
+Telnet Available (Plaintext)    HIGH        line vty password cisco
+No Exec Timeout on VTY          MEDIUM      No exec-timeout set
+
+
+FILES NEEDED ON KALI-1 FOR TESTING
+================================================================================
+
+1. app.py - Flask backend server
+2. controller.py - CLI tool (optional)
+3. index.html - Web dashboard
+4. netsec_cli.c - Compiled to scanner_cli
+5. passwords.txt - Wordlist for brute-force attempts
+6. scanner_cli - Compiled C executable (requires sudo)
+
+All files should be in the same directory on Kali-1.
+
+
+NEXT STEPS FOR YOUR PROJECT
+================================================================================
+
+1. Deploy NetSec toolkit on Kali-1 (203.0.113.2)
+2. Run configuration audit on R1 (203.0.113.1)
+3. Apply hardening recommendations to R1
+4. Re-run audit to verify fixes
+5. Test attack simulations in controlled manner
+6. Generate reports and documentation
+7. Develop Module 2 (automated fix recommendations)
+8. Develop Module 3 (dashboards and analytics)
+
+
+NOTES
+================================================================================
+
+- Router is freshly booted (21 minutes uptime)
+- Configuration is minimal/default
+- Perfect for testing and demonstrating NetSec capabilities
+- Good lab environment for security assessment
+- Recommend backing up current config before applying fixes:
+  copy running-config tftp://203.0.113.2/R1_backup.txt
+
+================================================================================
+End of Analysis Report
+================================================================================

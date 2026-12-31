@@ -1,0 +1,66 @@
+End-to-end setup (Kali): env + PostgreSQL + run app
+
+Go to project folder:
+cd ~/Documents/Pipe/NetSec-5thFebArham
+Create and activate virtual environment:
+python3 -m venv ~/.venvs/netsec
+source ~/.venvs/netsec/bin/activate
+Install Python packages:
+pip install flask flask-cors psycopg2-binary passlib[argon2] python-dotenv
+Install and start PostgreSQL
+
+sudo systemctl enable --now postgresql
+Verify service:
+sudo systemctl status postgresql
+Create DB and DB user
+
+Open PostgreSQL shell:
+sudo -u postgres psql
+Run:
+SELECT datname,
+datcollversion,
+pg_database_collation_actual_version(oid) AS actual_version
+FROM pg_database
+ORDER BY datname;
+REINDEX DATABASE template1;
+ALTER DATABASE template1 REFRESH COLLATION VERSION;
+
+REINDEX DATABASE postgres;
+ALTER DATABASE postgres REFRESH COLLATION VERSION;
+
+CREATE DATABASE netsec_db;
+CREATE USER netsec_user WITH ENCRYPTED PASSWORD 'ChangeThisStrongPassword!';
+GRANT ALL PRIVILEGES ON DATABASE netsec_db TO netsec_user;
+\q
+
+Do this instead (create .env directly):
+
+cat > .env << 'EOF'
+DATABASE_URL=postgresql://netsec_user:ChangeThisStrongPassword!@localhost:5432/netsec_db
+APP_SECRET_KEY=replace_this
+EOF
+
+cat > .env << 'EOF'
+DATABASE_URL=postgresql://netsec_user:netsec@localhost:5432/netsec_db
+APP_SECRET_KEY=9Vh4xp58U2mreEi6FXelgOZzbjenyogpF_6iTprQxqroT6CWoYnxx4AOfB0AaJr7
+EOF
+
+python -c "import secrets; print(secrets.token_urlsafe(48))" (copy result)
+nano .env and replace APP_SECRET_KEY with that generated value
+
+sudo -u postgres psql
+\c netsec_db
+GRANT USAGE, CREATE ON SCHEMA public TO netsec_user;
+ALTER SCHEMA public OWNER TO netsec_user;
+ALTER DATABASE netsec_db OWNER TO netsec_user;
+\q
+
+psql -U netsec_user -d netsec_db -h localhost -f schema.sql
+pip install flask flask-cors python-dotenv psycopg2-binary passlib[argon2] netmiko reportlab
+python app_newerer.py
+
+
+source ~/.venvs/netsec/bin/activate
+sudo systemctl enable --now postgresql
+sudo systemctl status postgresql
+sudo ~/.venvs/netsec/bin/python app_newerer.py

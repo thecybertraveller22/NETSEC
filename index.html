@@ -1,0 +1,1133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NetSec Toolkit // TERMINAL</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=VT323&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --neon-green: #00ff41;
+            --neon-cyan: #00f3ff;
+            --neon-red: #ff003c;
+            --neon-orange: #ffb900;
+            --bg-color: #050505;
+            --panel-bg: rgba(10, 15, 20, 0.85);
+            --terminal-bg: #000000;
+        }
+
+        body { 
+            font-family: 'Share Tech Mono', monospace;
+            background-color: var(--bg-color);
+            color: var(--neon-cyan);
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(circle at 50% 50%, #112 0%, #050505 100%);
+        }
+
+        /* --- CRT Scanline Effect --- */
+        body::before {
+            content: " ";
+            display: block;
+            position: absolute;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            right: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            z-index: 50;
+            background-size: 100% 2px, 3px 100%;
+            pointer-events: none;
+        }
+
+        /* --- UI Components --- */
+        .hud-card {
+            background-color: var(--panel-bg);
+            border: 1px solid #333;
+            border-left: 4px solid var(--neon-cyan);
+            box-shadow: 0 0 10px rgba(0, 243, 255, 0.1);
+            position: relative;
+            backdrop-filter: blur(5px);
+            transition: all 0.3s ease;
+        }
+        
+        .hud-card:hover {
+            border-color: var(--neon-cyan);
+            box-shadow: 0 0 20px rgba(0, 243, 255, 0.2);
+        }
+
+        .section-title {
+            font-size: 1.25rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--neon-green);
+            border-bottom: 1px solid #333;
+            padding-bottom: 0.5rem;
+            margin-bottom: 1rem;
+            text-shadow: 0 0 5px var(--neon-green);
+            display: flex;
+            align-items: center;
+            justify-content: space-between; /* Adjusted for terminal toolbar */
+            gap: 10px;
+        }
+        
+        .section-title .title-text::before {
+            content: "[";
+            color: var(--neon-cyan);
+        }
+        .section-title .title-text::after {
+            content: "]";
+            color: var(--neon-cyan);
+        }
+
+        /* --- Inputs & Buttons --- */
+        input, select {
+            background-color: rgba(0, 0, 0, 0.5) !important;
+            border: 1px solid #444 !important;
+            border-radius: 0 !important; /* Tactical square look */
+            color: var(--neon-cyan) !important;
+            font-family: 'Share Tech Mono', monospace;
+            text-transform: uppercase;
+        }
+        
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--neon-green) !important;
+            box-shadow: 0 0 8px var(--neon-green);
+            color: #fff !important;
+        }
+
+        button {
+            border-radius: 0 !important;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: bold;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.2s;
+            clip-path: polygon(10% 0, 100% 0, 100% 80%, 90% 100%, 0 100%, 0 20%);
+        }
+
+        /* Blue Button (Standard) */
+        .bg-blue-500, .bg-blue-600 {
+            background-color: transparent !important;
+            border: 1px solid var(--neon-cyan) !important;
+            color: var(--neon-cyan) !important;
+        }
+        .bg-blue-500:hover {
+            background-color: var(--neon-cyan) !important;
+            color: #000 !important;
+            box-shadow: 0 0 15px var(--neon-cyan);
+        }
+
+        /* Red Button (Danger) */
+        .bg-red-600 {
+            background-color: transparent !important;
+            border: 1px solid var(--neon-red) !important;
+            color: var(--neon-red) !important;
+        }
+        .bg-red-600:hover {
+            background-color: var(--neon-red) !important;
+            color: #000 !important;
+            box-shadow: 0 0 15px var(--neon-red);
+        }
+
+        /* Green Button (Success/Audit) */
+        .bg-green-600 {
+            background-color: transparent !important;
+            border: 1px solid var(--neon-green) !important;
+            color: var(--neon-green) !important;
+        }
+        .bg-green-600:hover {
+            background-color: var(--neon-green) !important;
+            color: #000 !important;
+            box-shadow: 0 0 15px var(--neon-green);
+        }
+        
+        /* Orange/Purple Button (Warning/Report) */
+        .bg-orange-500, .bg-orange-600, .bg-purple-600 {
+             background-color: transparent !important;
+             border: 1px solid var(--neon-orange) !important;
+             color: var(--neon-orange) !important;
+        }
+        .bg-orange-500:hover, .bg-orange-600:hover, .bg-purple-600:hover {
+             background-color: var(--neon-orange) !important;
+             color: #000 !important;
+             box-shadow: 0 0 15px var(--neon-orange);
+        }
+        
+        button:disabled {
+            border-color: #555 !important;
+            color: #555 !important;
+            box-shadow: none !important;
+            cursor: not-allowed;
+        }
+
+        /* --- IMPROVED Terminal Log --- */
+        .log-wrapper {
+            position: relative;
+            flex-grow: 1;
+            height: 600px; /* Base height */
+            background-color: var(--terminal-bg);
+            border: 1px solid #333;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.9);
+        }
+
+        .log-box {
+            height: 100%;
+            width: 100%;
+            overflow-y: auto;
+            overflow-x: hidden; /* Prevent horizontal scroll bars */
+            padding: 1rem;
+            color: var(--neon-green);
+            font-family: 'VT323', monospace;
+            font-size: 1.1rem;
+            line-height: 1.4;
+            scroll-behavior: auto; /* Manual control via JS is better for logs */
+            white-space: pre-wrap; /* Crucial: Wraps text properly */
+            word-wrap: break-word; /* Crucial: Breaks long hashes/strings */
+        }
+
+        .log-entry {
+            display: block;
+            margin-bottom: 2px;
+            opacity: 0.95;
+            border-left: 2px solid transparent;
+            padding-left: 6px;
+        }
+
+        /* Log Level Styling for Visual Hierarchy */
+        .log-entry.log-error { border-left-color: var(--neon-red); background: rgba(255, 0, 60, 0.05); }
+        .log-entry.log-success { border-left-color: var(--neon-green); }
+        .log-entry.log-task { border-left-color: var(--neon-orange); margin-top: 8px; margin-bottom: 4px; }
+        .log-entry.log-info { border-left-color: var(--neon-cyan); }
+        
+        /* Timestamp styling */
+        .log-ts {
+            color: #666;
+            font-size: 0.9em;
+            margin-right: 8px;
+            display: inline-block;
+            min-width: 80px;
+        }
+
+        /* Simulating the blinking cursor at the end of logs */
+        #outputLog::after {
+            content: "█";
+            animation: blink 1s step-end infinite;
+            margin-left: 5px;
+            color: var(--neon-green);
+            vertical-align: middle;
+        }
+
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+
+        /* Custom Scrollbar */
+        .log-box::-webkit-scrollbar { width: 10px; }
+        .log-box::-webkit-scrollbar-track { background: #0a0a0a; border-left: 1px solid #333; }
+        .log-box::-webkit-scrollbar-thumb { 
+            background: #333; 
+            border: 1px solid var(--neon-cyan); 
+            box-shadow: inset 0 0 4px var(--neon-cyan);
+        }
+        .log-box::-webkit-scrollbar-thumb:hover { background: var(--neon-cyan); }
+
+        /* Floating Scroll Button */
+        .scroll-to-bottom-btn {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.8);
+            border: 1px solid var(--neon-cyan);
+            color: var(--neon-cyan);
+            padding: 8px 12px;
+            cursor: pointer;
+            display: none; /* Hidden by default */
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.8rem;
+            z-index: 20;
+            backdrop-filter: blur(2px);
+            box-shadow: 0 0 10px rgba(0, 243, 255, 0.2);
+        }
+        .scroll-to-bottom-btn:hover {
+            background: var(--neon-cyan);
+            color: #000;
+        }
+
+        /* --- Status Indicator --- */
+        .status-dot {
+            height: 10px;
+            width: 10px;
+            background-color: var(--neon-green);
+            border-radius: 50%;
+            display: inline-block;
+            box-shadow: 0 0 10px var(--neon-green);
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(0, 255, 65, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 10px rgba(0, 255, 65, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(0, 255, 65, 0); }
+        }
+
+        /* Override Summary colors for Neon theme */
+        .summary-pass { color: var(--neon-green) !important; text-shadow: 0 0 5px var(--neon-green); font-weight: bold; }
+        .summary-fail { color: var(--neon-red) !important; text-shadow: 0 0 5px var(--neon-red); font-weight: bold; }
+        .summary-info { color: var(--neon-cyan) !important; }
+
+        /* Terminal Toolbar */
+        .term-toolbar {
+            display: flex;
+            gap: 10px;
+        }
+        .term-tool-btn {
+            background: transparent;
+            border: 1px solid #444;
+            color: #888;
+            padding: 2px 8px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .term-tool-btn:hover, .term-tool-btn.active {
+            border-color: var(--neon-cyan);
+            color: var(--neon-cyan);
+        }
+
+    </style>
+</head>
+<body class="p-4 md:p-8 min-h-screen">
+
+    <div class="max-w-7xl mx-auto space-y-8 relative z-10">
+    
+        <header class="flex flex-col md:flex-row justify-between items-end border-b border-gray-800 pb-4 mb-8">
+            <div>
+                <h1 class="text-4xl md:text-5xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-blue-600 tracking-tighter" style="text-shadow: 0 0 10px rgba(0, 243, 255, 0.5);">
+                    NETSEC TOOLKIT <span class="text-sm align-top opacity-50">v2.1</span>
+                </h1>
+                <p class="text-gray-400 tracking-widest mt-2 uppercase text-sm">> Network Offensive/Defensive Protocol_</p>
+            </div>
+            <div class="flex items-center space-x-3 mt-4 md:mt-0 bg-black bg-opacity-50 p-2 border border-gray-800">
+                <span class="text-xs text-gray-500 uppercase">System Status:</span>
+                <span class="text-green-400 font-bold tracking-widest text-sm">ONLINE</span>
+                <div class="status-dot"></div>
+            </div>
+        </header>
+
+        <div class="hud-card p-6 flex flex-col md:flex-row items-center md:space-x-6 space-y-4 md:space-y-0">
+            <label for="targetIP" class="text-xl font-bold text-cyan-300 uppercase whitespace-nowrap">> Target_ID:</label>
+            <input type="text" id="targetIP" name="targetIP" placeholder="XXX.XXX.XXX.XXX" class="flex-grow w-full md:w-auto text-xl p-3 tracking-widest">
+            <div class="text-xs text-gray-500 uppercase self-end md:self-center">Enter valid IPv4</div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+
+            <div class="space-y-8">
+
+                <div class="hud-card p-6">
+                    <h2 class="section-title">
+                        <span class="title-text">01 // Port Scanning</span>
+                    </h2>
+                    <p class="text-xs text-gray-400 mb-4 uppercase tracking-wider">Probe ports 1-1024 for vulnerability vectors.</p>
+                    <button id="scanButton" onclick="runScan()" class="w-full bg-blue-500 py-3">INITIATE SCAN SEQUENCE</button>
+                </div>
+
+                <div class="hud-card p-6">
+                    <h2 class="section-title">
+                        <span class="title-text">02 // L3/L4 Kinetic Measures</span>
+                    </h2>
+                    <p class="text-xs text-gray-400 mb-4 uppercase tracking-wider">Denial of Service (DoS) Flood Packets.</p>
+                    <div class="space-y-4">
+                        <div class="flex items-center space-x-4">
+                            <div class="flex-1">
+                                <label for="floodThreads" class="block text-gray-500 text-xs uppercase mb-1">Threads</label>
+                                <input type="number" id="floodThreads" name="floodThreads" value="50" min="1" max="1000" class="w-full p-2">
+                            </div>
+                            <div class="flex-1">
+                                <label for="floodDuration" class="block text-gray-500 text-xs uppercase mb-1">Duration (s)</label>
+                                <input type="number" id="floodDuration" name="floodDuration" value="15" min="1" max="300" class="w-full p-2">
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-3 gap-3 pt-2">
+                             <button onclick="runAttack('tcp')" class="bg-red-600 py-2 text-sm">TCP SYN</button>
+                             <button onclick="runAttack('udp')" class="bg-red-600 py-2 text-sm">UDP FLOOD</button>
+                             <button onclick="runAttack('icmp')" class="bg-red-600 py-2 text-sm">ICMP ECHO</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="hud-card p-6">
+                    <h2 class="section-title">
+                        <span class="title-text">03 // Brute-Force Protocol</span>
+                    </h2>
+                     <p class="text-xs text-gray-400 mb-4 uppercase tracking-wider">Dictionary attack vectors. Requires password list.</p>
+                     <div class="space-y-4">
+                         <div>
+                             <label for="sshUsername" class="text-gray-500 text-xs uppercase mb-1 block">Target Username</label>
+                             <input type="text" id="sshUsername" name="sshUsername" placeholder="root" class="w-full p-2">
+                         </div>
+                        <div class="grid grid-cols-2 gap-3 pt-2">
+                             <button id="bruteTelnetButton" onclick="runBrute('telnet')" class="bg-orange-500 py-2 text-sm">CRACK TELNET (23)</button>
+                             <button id="bruteSshButton" onclick="runBrute('ssh')" class="bg-orange-500 py-2 text-sm">CRACK SSH (22)</button>
+                        </div>
+                     </div>
+                </div>
+
+                <div class="hud-card p-6">
+                    <h2 class="section-title">
+                        <span class="title-text">04 // Credential Analysis</span>
+                    </h2>
+                    <p class="text-xs text-gray-400 mb-4 uppercase tracking-wider">Evaluate entropy of authentication keys.</p>
+                    <div class="space-y-4">
+                        <div>
+                            <input type="password" id="passwordTest" name="passwordTest" placeholder="INPUT_PASSWORD_STRING" class="w-full p-2">
+                        </div>
+                        <div id="passwordChecklist" class="grid grid-cols-2 gap-2 text-xs font-mono">
+                            <div id="check-length" class="flex items-center space-x-2 text-gray-600">
+                                <span id="icon-length">[ ]</span>
+                                <span>MIN_LEN_8</span>
+                            </div>
+                            <div id="check-uppercase" class="flex items-center space-x-2 text-gray-600">
+                                <span id="icon-uppercase">[ ]</span>
+                                <span>UPPERCASE</span>
+                            </div>
+                            <div id="check-lowercase" class="flex items-center space-x-2 text-gray-600">
+                                <span id="icon-lowercase">[ ]</span>
+                                <span>LOWERCASE</span>
+                            </div>
+                            <div id="check-number" class="flex items-center space-x-2 text-gray-600">
+                                <span id="icon-number">[ ]</span>
+                                <span>NUMERIC</span>
+                            </div>
+                            <div id="check-special" class="flex items-center space-x-2 text-gray-600">
+                                <span id="icon-special">[ ]</span>
+                                <span>SPECIAL_CHAR</span>
+                            </div>
+                        </div>
+                        <div id="strengthBar" class="mt-4 border border-gray-700 p-1 bg-black">
+                            <div class="flex justify-between text-xs text-gray-500 mb-1 px-1 uppercase">
+                                <span>Integrity:</span>
+                                <span id="strengthText">NULL</span>
+                            </div>
+                            <div class="w-full bg-gray-900 h-2">
+                                <div id="strengthFill" class="h-2 transition-all duration-300" style="width: 0%; background-color: #333; box-shadow: 0 0 5px currentColor;"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="hud-card p-6">
+                    <h2 class="section-title">
+                        <span class="title-text">05 // Config Audit (Netmiko)</span>
+                    </h2>
+                    <p class="text-xs text-gray-400 mb-4 uppercase tracking-wider">CIS Benchmark verification & hardening.</p>
+                    <div class="space-y-4">
+                         <div class="grid grid-cols-2 gap-4">
+                             <div>
+                                 <label for="auditProtocol" class="text-gray-500 text-xs uppercase block mb-1">Protocol</label>
+                                 <select id="auditProtocol" name="auditProtocol" class="w-full p-2">
+                                     <option value="ssh">SSH</option>
+                                     <option value="telnet">Telnet</option>
+                                 </select>
+                             </div>
+                             <div>
+                                 <label for="auditUsername" class="text-gray-500 text-xs uppercase block mb-1">Auth User</label>
+                                 <input type="text" id="auditUsername" name="auditUsername" placeholder="admin" class="w-full p-2">
+                             </div>
+                         </div>
+                         <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label for="auditPassword" class="text-gray-500 text-xs uppercase block mb-1">Auth Pass</label>
+                                <input type="password" id="auditPassword" name="auditPassword" class="w-full p-2">
+                            </div>
+                            <div>
+                                <label for="auditSecret" class="text-gray-500 text-xs uppercase block mb-1">Enable Secret</label>
+                                <input type="password" id="auditSecret" name="auditSecret" class="w-full p-2">
+                            </div>
+                         </div>
+                        
+                        <div class="pt-2 space-y-3">
+                            <button id="auditButton" onclick="runAudit()" class="w-full bg-green-600 py-2 text-sm">RUN AUDIT DIAGNOSTIC</button>
+                            <button id="applySecureButton" onclick="applySecureConfig()" class="w-full bg-purple-600 py-2 text-sm">APPLY HARDENING PATCHES</button>
+                        </div>
+                     </div>
+                </div>
+
+            </div>
+
+            <div class="hud-card p-4 flex flex-col h-full relative">
+                <h2 class="section-title">
+                    <span class="title-text">Terminal Output</span>
+                    <div class="term-toolbar">
+                        <button onclick="toggleScrollLock()" id="scrollLockBtn" class="term-tool-btn" title="Toggle Auto-Scroll">
+                            <i class="fa-solid fa-lock-open"></i> SCROLL
+                        </button>
+                    </div>
+                </h2>
+                
+                <div class="relative flex-grow log-wrapper">
+                     <button id="scrollToBottomBtn" onclick="forceScrollBottom()" class="scroll-to-bottom-btn">
+                        <i class="fa-solid fa-arrow-down"></i> JUMP TO LIVE
+                     </button>
+
+                     <div id="outputLog" class="log-box">
+                        <div class="log-entry log-info"><span class="log-ts">Initial</span>NetSec_OS v2.0 initialized...</div>
+                        <div class="log-entry log-info"><span class="log-ts">System</span>Waiting for target input...</div>
+                    </div>
+                </div>
+
+                 <div class="flex gap-2 mt-4">
+                     <button onclick="clearLog()" class="text-sm bg-blue-500 flex-1 py-2">CLS</button>
+                     <button onclick="generateSessionReport()" class="text-sm bg-purple-600 flex-1 py-2">EXPORT PDF REPORT</button>
+                 </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const outputLog = document.getElementById('outputLog');
+        const targetIPInput = document.getElementById('targetIP');
+        const scrollBtn = document.getElementById('scrollToBottomBtn');
+        const scrollLockBtn = document.getElementById('scrollLockBtn');
+        const backendUrl = 'http://localhost:5000'; // Default Flask URL
+
+        // --- Terminal State ---
+        let isAutoScroll = true; // Default to auto-scroll
+        let userScrolledUp = false;
+        const MAX_LOG_LINES = 2000; // Performance Cap: Limit lines to prevent DOM bloat
+
+        // --- Event Listeners for Scroll Handling ---
+        outputLog.addEventListener('scroll', () => {
+            // Check distance from bottom
+            const distanceToBottom = outputLog.scrollHeight - outputLog.scrollTop - outputLog.clientHeight;
+            
+            // If user scrolls up more than 50px, disable auto-snap and show button
+            if (distanceToBottom > 50) {
+                userScrolledUp = true;
+                scrollBtn.style.display = 'block';
+            } else {
+                userScrolledUp = false;
+                scrollBtn.style.display = 'none';
+            }
+        });
+
+        function forceScrollBottom() {
+            outputLog.scrollTop = outputLog.scrollHeight;
+            userScrolledUp = false;
+            scrollBtn.style.display = 'none';
+        }
+
+        function toggleScrollLock() {
+            isAutoScroll = !isAutoScroll;
+            if (isAutoScroll) {
+                scrollLockBtn.innerHTML = '<i class="fa-solid fa-lock-open"></i> SCROLL';
+                scrollLockBtn.classList.remove('active');
+                scrollLockBtn.style.borderColor = "#444";
+                scrollLockBtn.style.color = "#888";
+                forceScrollBottom();
+            } else {
+                scrollLockBtn.innerHTML = '<i class="fa-solid fa-lock"></i> PAUSED';
+                scrollLockBtn.classList.add('active');
+                scrollLockBtn.style.borderColor = "#ff003c";
+                scrollLockBtn.style.color = "#ff003c";
+            }
+        }
+
+        function logMessage(message, type = 'info') {
+            const entry = document.createElement('div');
+            entry.classList.add('log-entry');
+            
+            // Generate Timestamp
+            const now = new Date();
+            const timeString = now.toLocaleTimeString('en-US', { hour12: false, hour: "2-digit", minute: "2-digit", second: "2-digit" });
+            const tsSpan = `<span class="log-ts">[${timeString}]</span>`;
+            
+            // Styling based on Type
+            if (type === 'error') {
+                entry.classList.add('log-error');
+                entry.innerHTML = `${tsSpan}<span style="color:var(--neon-red); font-weight:bold;">[ERROR]</span> ${message}`;
+            } else if (type === 'success') {
+                entry.classList.add('log-success');
+                entry.innerHTML = `${tsSpan}<span style="color:var(--neon-green); font-weight:bold;">[SUCCESS]</span> ${message}`;
+            } else if (type === 'task') {
+                entry.classList.add('log-task');
+                entry.innerHTML = `${tsSpan}<span style="color:var(--neon-orange); font-weight:bold;">>> EXEC:</span> ${message}`;
+            } else if (type === 'summary') {
+                 // Detect PASS/FAIL/INFO for coloring inside summary lines
+                 let formattedMsg = message;
+                 if (message.includes('[PASS]')) {
+                     formattedMsg = message.replace(/\[PASS\]/g, '<span class="summary-pass">[PASS]</span>');
+                 } else if (message.includes('[FAIL]')) {
+                      formattedMsg = message.replace(/\[FAIL\]/g, '<span class="summary-fail">[FAIL]</span>');
+                 } else if (message.includes('[INFO]')) {
+                      formattedMsg = message.replace(/\[INFO\]/g, '<span class="summary-info">[INFO]</span>');
+                 }
+                 entry.innerHTML = `${tsSpan}${formattedMsg}`;
+                 entry.style.paddingLeft = '1.5rem'; // Indent summary lines for hierarchy
+            } else {
+                 entry.classList.add('log-info'); // Default
+                 entry.innerHTML = `${tsSpan}${message}`;
+            }
+
+            outputLog.appendChild(entry);
+
+            // --- Performance: Prune Old Logs ---
+            if (outputLog.childElementCount > MAX_LOG_LINES) {
+                // Remove first child to keep DOM light
+                outputLog.removeChild(outputLog.firstElementChild);
+            }
+
+            // --- Auto-Scroll Logic ---
+            // Only scroll if auto-scroll is ON AND (User hasn't scrolled up OR it's a critical task update)
+            if (isAutoScroll && !userScrolledUp) {
+                outputLog.scrollTop = outputLog.scrollHeight;
+            }
+        }
+
+        function clearLog() {
+            outputLog.innerHTML = '<div class="log-entry log-info"><span class="log-ts">System</span>Terminal cleared.</div>';
+            userScrolledUp = false;
+            scrollBtn.style.display = 'none';
+        }
+
+        function disableButtons(disable = true) {
+            document.querySelectorAll('button').forEach(button => {
+                 // Don't disable terminal control buttons
+                 if (button.id !== 'scrollLockBtn' && button.id !== 'scrollToBottomBtn' && !button.innerText.includes('CLS')) {
+                    button.disabled = disable;
+                    if(disable) {
+                        button.classList.add('opacity-50', 'cursor-not-allowed');
+                    } else {
+                        button.classList.remove('opacity-50', 'cursor-not-allowed');
+                    }
+                 }
+            });
+             document.querySelectorAll('input, select').forEach(input => input.disabled = disable);
+        }
+
+        async function runTask(endpoint, data) {
+            const targetIP = targetIPInput.value.trim();
+            if (!targetIP) {
+                logMessage('Target IP is required.', 'error');
+                return;
+            }
+            data.targetIP = targetIP;
+
+            logMessage(`Initiating ${endpoint}...`, 'task');
+            disableButtons(true);
+
+            const testType = endpoint.split('/').pop().toUpperCase();
+            const testTime = new Date().toLocaleTimeString();
+
+            try {
+                const response = await fetch(`${backendUrl}${endpoint}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data),
+                });
+
+                const result = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(result.error || `HTTP error! status: ${response.status}`);
+                }
+
+                // Handle Output Types
+                if (result.output) {
+                     logMessage('--- OUTPUT STREAM ---');
+                     const lines = result.output.split('\n');
+                     
+                     // Optimized Loop for Large Outputs
+                     // Process in chunks if needed, but for now linear append with DOM cap handles 2000 lines fine.
+                     lines.forEach(line => {
+                         if (line.trim()) logMessage(line);
+                     });
+
+                } else if (result.log && result.summary) {
+                     // Audit results
+                     logMessage('--- AUDIT SUMMARY ---');
+                     result.summary.forEach(line => logMessage(line, 'summary'));
+                     logMessage('--- FULL LOG ---');
+                     result.log.forEach(line => logMessage(line)); 
+                } else if (result.log && result.results) {
+                     // Secure Config results
+                     logMessage('--- CONFIG APPLICATION ---');
+                     logMessage(`Status: ${result.status}`, 'summary');
+                     logMessage('--- RESULTS SUMMARY ---');
+                     for (const [key, value] of Object.entries(result.results)) {
+                         const isSuccess = value.includes('[SUCCESS]');
+                         logMessage(`${key}: ${value}`, isSuccess ? 'success' : 'error');
+                     }
+                     logMessage('--- DETAILED LOG ---');
+                     result.log.forEach(line => logMessage(line));
+                }
+
+            } catch (error) {
+                logMessage(`EXCEPTION: ${error.message}`, 'error');
+                console.error('Fetch error:', error);
+            } finally {
+                logMessage(`Process ${endpoint} terminated.`, 'task');
+                recordTest(testType, targetIPInput.value.trim(), 'Completed', testTime);
+                disableButtons(false);
+            }
+        }
+
+        function runScan() { runTask('/api/scan', {}); }
+
+        function runAttack(attackType) {
+            const threads = parseInt(document.getElementById('floodThreads').value) || 50;
+            const duration = parseInt(document.getElementById('floodDuration').value) || 15;
+            runTask('/api/attack', { attackType, threads, duration });
+        }
+
+        function runBrute(attackType) {
+            const data = { attackType };
+            if (attackType === 'ssh') {
+                const usernameInput = document.getElementById('sshUsername');
+                if (!usernameInput.value.trim()) {
+                    logMessage('SSH Username required for brute-force.', 'error');
+                    return;
+                }
+                data.username = usernameInput.value.trim();
+            }
+            runTask('/api/brute', data);
+        }
+
+        function runAudit() {
+            const protocol = document.getElementById('auditProtocol').value;
+            const username = document.getElementById('auditUsername').value.trim();
+            const password = document.getElementById('auditPassword').value;
+            const enableSecret = document.getElementById('auditSecret').value;
+
+            // Validation
+            let isValid = true;
+            let errorMsg = "Auth Error: ";
+            if (!password) { isValid = false; errorMsg += "Login Password missing. "; }
+            if (!enableSecret) { isValid = false; errorMsg += "Enable Secret missing. "; }
+            if (protocol === 'ssh' && !username) { isValid = false; errorMsg += "Username required for SSH."; }
+
+            if (!isValid) { logMessage(errorMsg.trim(), 'error'); return; }
+
+            runTask('/api/audit', {
+                protocol: protocol, username: username, password: password, enableSecret: enableSecret
+            });
+        }
+
+        function getAuditCredentials() {
+            const protocol = document.getElementById('auditProtocol').value;
+            const username = document.getElementById('auditUsername').value.trim();
+            const password = document.getElementById('auditPassword').value;
+            const enableSecret = document.getElementById('auditSecret').value;
+            const targetIP = document.getElementById('targetIP').value.trim();
+
+            let isValid = true;
+            let errorMsg = 'Auth Error: ';
+
+            if (!targetIP) {
+                isValid = false;
+                errorMsg += 'Target IP missing. ';
+            }
+            if (!password) {
+                isValid = false;
+                errorMsg += 'Login Password missing. ';
+            }
+            if (!enableSecret) {
+                isValid = false;
+                errorMsg += 'Enable Secret missing. ';
+            }
+            if (protocol === 'ssh' && !username) {
+                isValid = false;
+                errorMsg += 'Username required for SSH.';
+            }
+
+            if (!isValid) {
+                logMessage(errorMsg.trim(), 'error');
+                return null;
+            }
+
+            return {
+                targetIP,
+                protocol,
+                username,
+                password,
+                enableSecret
+            };
+        }
+
+        function parseArrayInput(raw) {
+            const text = (raw || '').trim();
+            if (!text) return [];
+
+            if ((text.startsWith('[') && text.endsWith(']')) || (text.startsWith('{') && text.endsWith('}'))) {
+                try {
+                    const parsed = JSON.parse(text);
+                    return Array.isArray(parsed) ? parsed : [parsed];
+                } catch (e) {
+                    return text
+                        .split(/\n|,/) 
+                        .map(item => item.trim())
+                        .filter(Boolean);
+                }
+            }
+
+            return text
+                .split(/\n|,/) 
+                .map(item => item.trim())
+                .filter(Boolean);
+        }
+
+        function getDefaultValue(definition) {
+            if (Object.prototype.hasOwnProperty.call(definition, 'default')) {
+                return definition.default;
+            }
+            if (definition.type === 'boolean') return false;
+            if (definition.type === 'number') return 0;
+            if (definition.type === 'array') return [];
+            return '';
+        }
+
+        function buildPromptText(featureLabel, inputDef) {
+            const requiredText = inputDef.required ? 'Required' : 'Optional';
+            const helpText = inputDef.help ? `\nHelp: ${inputDef.help}` : '';
+            const defaultText = Object.prototype.hasOwnProperty.call(inputDef, 'default')
+                ? `\nDefault: ${JSON.stringify(inputDef.default)}`
+                : '';
+
+            return `${featureLabel} -> ${inputDef.name} (${inputDef.type}, ${requiredText})${helpText}${defaultText}`;
+        }
+
+        function collectFeatureInputs(feature, protocol) {
+            const values = {};
+            const inputs = feature.inputs || [];
+
+            for (let i = 0; i < inputs.length; i++) {
+                const def = inputs[i];
+                const featureLabel = feature.label || feature.feature;
+                const promptLabel = buildPromptText(featureLabel, def);
+                const fallbackDefault = getDefaultValue(def);
+
+                if (def.name === 'writeMemory') {
+                    values[def.name] = false;
+                    continue;
+                }
+
+                if (def.type === 'boolean') {
+                    const message = `${promptLabel}\n\nChoose OK=True, Cancel=False.`;
+                    const selected = confirm(message);
+                    values[def.name] = selected;
+                    continue;
+                }
+
+                let raw = prompt(promptLabel, typeof fallbackDefault === 'string' ? fallbackDefault : JSON.stringify(fallbackDefault));
+                if (raw === null) {
+                    if (def.required) {
+                        alert(`${def.name} is required for ${featureLabel}.`);
+                        return { cancelled: true };
+                    }
+                    values[def.name] = fallbackDefault;
+                    continue;
+                }
+
+                raw = raw.trim();
+                if (!raw) {
+                    if (def.required) {
+                        alert(`${def.name} is required for ${featureLabel}.`);
+                        return { cancelled: true };
+                    }
+                    values[def.name] = fallbackDefault;
+                    continue;
+                }
+
+                if (def.type === 'number') {
+                    const n = Number(raw);
+                    if (Number.isNaN(n)) {
+                        alert(`Invalid number for ${def.name}.`);
+                        return { cancelled: true };
+                    }
+                    values[def.name] = n;
+                    continue;
+                }
+
+                if (def.type === 'array') {
+                    const arr = parseArrayInput(raw);
+                    if (def.required && (!arr || arr.length === 0)) {
+                        alert(`${def.name} requires at least one entry.`);
+                        return { cancelled: true };
+                    }
+                    values[def.name] = arr;
+                    continue;
+                }
+
+                values[def.name] = raw;
+            }
+
+            if (
+                feature.feature === 'secure_mgmt' &&
+                protocol === 'telnet' &&
+                values.enforceSshOnly === true &&
+                values.confirmTelnetLockout !== true
+            ) {
+                const lockoutConfirm = confirm(
+                    'You are connected over Telnet and selected SSH-only enforcement. This can lock out Telnet access. Confirm to continue.'
+                );
+                values.confirmTelnetLockout = lockoutConfirm;
+            }
+
+            return { cancelled: false, values };
+        }
+
+        function applySecureConfig() {
+            const creds = getAuditCredentials();
+            if (!creds) return;
+
+            const { targetIP, protocol, username, password, enableSecret } = creds;
+
+            (async () => {
+                logMessage('Starting hardening plan phase...', 'task');
+                disableButtons(true);
+
+                try {
+                    const planResponse = await fetch(`${backendUrl}/api/apply-secure-config`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            action: 'plan',
+                            targetIP,
+                            protocol,
+                            username,
+                            password,
+                            enableSecret
+                        })
+                    });
+
+                    const planResult = await planResponse.json();
+                    if (!planResponse.ok) {
+                        throw new Error(planResult.error || `Plan failed with status ${planResponse.status}`);
+                    }
+
+                    logMessage('--- HARDENING PLAN / AUDIT ---');
+                    if (planResult.auditSummary) {
+                        const summaryValues = Object.values(planResult.auditSummary);
+                        summaryValues.forEach(line => logMessage(line, 'summary'));
+                    }
+                    if (planResult.auditLog && Array.isArray(planResult.auditLog)) {
+                        logMessage('--- PLAN DETAIL LOG ---');
+                        planResult.auditLog.forEach(line => logMessage(line));
+                    }
+
+                    const pending = Array.isArray(planResult.pendingFeatures) ? planResult.pendingFeatures : [];
+                    if (pending.length === 0) {
+                        logMessage('No pending hardening features found. Configuration is already compliant.', 'success');
+                        return;
+                    }
+
+                    logMessage(`Pending features requiring decision: ${pending.length}`, 'task');
+
+                    const selections = {};
+                    const featureInputs = {};
+
+                    for (let i = 0; i < pending.length; i++) {
+                        const feature = pending[i];
+                        const label = feature.label || feature.feature;
+                        const finding = feature.finding || 'No finding text provided.';
+                        const warning = feature.warning ? `\nWarning: ${feature.warning}` : '';
+
+                        const applyChoice = confirm(
+                            `Feature ${i + 1}/${pending.length}: ${label}\n\nFinding: ${finding}${warning}\n\nOK = Apply, Cancel = Skip`
+                        );
+
+                        selections[feature.feature] = applyChoice;
+
+                        if (!applyChoice) {
+                            logMessage(`Skipped by user: ${label}`);
+                            continue;
+                        }
+
+                        const collected = collectFeatureInputs(feature, protocol);
+                        if (collected.cancelled) {
+                            selections[feature.feature] = false;
+                            logMessage(`Input cancelled for ${label}; feature set to skip.`, 'error');
+                            continue;
+                        }
+                        featureInputs[feature.feature] = collected.values;
+                        logMessage(`Configured input for: ${label}`, 'success');
+                    }
+
+                    // Final client-side safety normalization to avoid server-side hard failures.
+                    if (
+                        protocol === 'telnet' &&
+                        selections.secure_mgmt &&
+                        featureInputs.secure_mgmt &&
+                        featureInputs.secure_mgmt.enforceSshOnly === true &&
+                        featureInputs.secure_mgmt.confirmTelnetLockout !== true
+                    ) {
+                        selections.secure_mgmt = false;
+                        delete featureInputs.secure_mgmt;
+                        logMessage('Secure Management auto-skipped: SSH-only over Telnet was not explicitly confirmed.');
+                    }
+
+                    if (
+                        selections.access_controller &&
+                        (!featureInputs.access_controller || !Array.isArray(featureInputs.access_controller.allowNetworks) || featureInputs.access_controller.allowNetworks.length === 0)
+                    ) {
+                        selections.access_controller = false;
+                        delete featureInputs.access_controller;
+                        logMessage('Access Controller auto-skipped: no allowNetworks were provided.');
+                    }
+
+                    const selectedCount = Object.values(selections).filter(Boolean).length;
+                    if (selectedCount === 0) {
+                        logMessage('No features selected for apply. Hardening aborted safely.', 'task');
+                        return;
+                    }
+
+                    const finalConfirm = confirm(
+                        `Apply selected hardening changes to ${targetIP}?\nSelected features: ${selectedCount}\nSkipped: ${pending.length - selectedCount}`
+                    );
+                    if (!finalConfirm) {
+                        logMessage('Hardening apply cancelled by user before execution.', 'warning');
+                        return;
+                    }
+
+                    logMessage('Submitting apply request with selected features...', 'task');
+
+                    const applyResponse = await fetch(`${backendUrl}/api/apply-secure-config`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            action: 'apply',
+                            targetIP,
+                            protocol,
+                            username,
+                            password,
+                            enableSecret,
+                            selections,
+                            featureInputs
+                        })
+                    });
+
+                    const applyResult = await applyResponse.json();
+                    if (!applyResponse.ok) {
+                        throw new Error(applyResult.error || `Apply failed with status ${applyResponse.status}`);
+                    }
+
+                    logMessage('--- CONFIG APPLICATION ---');
+                    logMessage(`Status: ${applyResult.status || 'Completed'}`, 'summary');
+                    logMessage('--- RESULTS SUMMARY ---');
+                    if (applyResult.results) {
+                        for (const [key, value] of Object.entries(applyResult.results)) {
+                            const kind = value.includes('[SUCCESS]') ? 'success' : 'error';
+                            logMessage(`${key}: ${value}`, kind);
+                        }
+                    }
+
+                    if (Array.isArray(applyResult.log)) {
+                        logMessage('--- DETAILED LOG ---');
+                        applyResult.log.forEach(line => logMessage(line));
+                    }
+                } catch (error) {
+                    logMessage(`EXCEPTION: ${error.message}`, 'error');
+                    console.error('Hardening flow error:', error);
+                } finally {
+                    disableButtons(false);
+                }
+            })();
+        }
+
+        // ===== PASSWORD STRENGTH CHECKER =====
+        const passwordTestInput = document.getElementById('passwordTest');
+        passwordTestInput.addEventListener('input', function() { updatePasswordStrength(this.value); });
+
+        function updatePasswordStrength(password) {
+            const checks = {
+                length: password.length >= 8,
+                uppercase: /[A-Z]/.test(password),
+                lowercase: /[a-z]/.test(password),
+                number: /[0-9]/.test(password),
+                special: /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(password)
+            };
+            updateCheckUI('length', checks.length);
+            updateCheckUI('uppercase', checks.uppercase);
+            updateCheckUI('lowercase', checks.lowercase);
+            updateCheckUI('number', checks.number);
+            updateCheckUI('special', checks.special);
+            const passedChecks = Object.values(checks).filter(Boolean).length;
+            updateStrengthBar(passedChecks);
+        }
+
+        function updateCheckUI(checkName, isPassed) {
+            const checkElement = document.getElementById(`check-${checkName}`);
+            const iconElement = document.getElementById(`icon-${checkName}`);
+            if (isPassed) {
+                checkElement.classList.remove('text-gray-600');
+                checkElement.classList.add('text-green-500');
+                checkElement.style.textShadow = "0 0 5px #00ff41";
+                iconElement.textContent = '[✓]';
+            } else {
+                checkElement.classList.remove('text-green-500');
+                checkElement.classList.add('text-gray-600');
+                checkElement.style.textShadow = "none";
+                iconElement.textContent = '[ ]';
+            }
+        }
+
+        function updateStrengthBar(passedChecks) {
+            const strengthFill = document.getElementById('strengthFill');
+            const strengthText = document.getElementById('strengthText');
+            const strengthLevels = [
+                { width: 0, text: 'NULL', color: '#333' },          
+                { width: 20, text: 'CRITICAL', color: '#ff003c' }, 
+                { width: 40, text: 'WEAK', color: '#ffb900' },      
+                { width: 60, text: 'MODERATE', color: '#ffe600' },      
+                { width: 80, text: 'ACCEPTABLE', color: '#00f3ff' },      
+                { width: 100, text: 'ROBUST', color: '#00ff41' }    
+            ];
+            const level = strengthLevels[passedChecks] || strengthLevels[0];
+            strengthFill.style.width = level.width + '%';
+            strengthFill.style.backgroundColor = level.color;
+            strengthFill.style.boxShadow = `0 0 10px ${level.color}`;
+            strengthText.textContent = level.text;
+            strengthText.style.color = level.color;
+        }
+        
+        // ===== SESSION REPORT GENERATION =====
+        let sessionTests = [];
+        function recordTest(testType, targetIP, status, timestamp) {
+            sessionTests.push({ type: testType, target: targetIP, status: status, time: timestamp });
+        }
+
+        function generateSessionReport() {
+            if (sessionTests.length === 0) {
+                logMessage('No session data available. Run diagnostics first.', 'error');
+                return;
+            }
+            logMessage('[*] Compiling Session PDF...', 'task');
+            fetch(backendUrl + '/api/session-report', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' }
+            })
+            .then(response => {
+                if (!response.ok) return response.json().then(data => { throw new Error(data.error); });
+                return response.json();
+            })
+            .then(result => {
+                if (result.error) { logMessage(`Error: ${result.error}`, 'error'); return; }
+                const filename = result.report_filename;
+                const link = document.createElement('a');
+                link.href = backendUrl + '/api/reports/' + filename;
+                link.download = filename;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                logMessage(`[+] Report Downloaded: ${filename}`, 'success');
+            })
+            .catch(err => { logMessage(`Report Generation Failed: ${err.message}`, 'error'); });
+        }
+    </script>
+</body>
+</html>
